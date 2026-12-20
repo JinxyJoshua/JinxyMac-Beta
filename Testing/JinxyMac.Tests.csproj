@@ -43,6 +43,12 @@
     <Compile Include="../CrosshairImage.Tests.cs" />
     <Compile Include="../CrosshairStore.cs" />
     <Compile Include="../Core/ClickTiming.cs" />
+    <Compile Include="../Core/ClickBurst.cs" />
+    <Compile Include="../Core/ClickBurst.Tests.cs" />
+    <Compile Include="../Core/ClickGate.cs" />
+    <Compile Include="../Core/ClickGate.Tests.cs" />
+    <Compile Include="../Core/PreciseWait.cs" />
+    <Compile Include="../Core/PreciseWait.Tests.cs" />
     <Compile Include="../Core/ClickTiming.Tests.cs" />
     <Compile Include="../Core/ClickOutput.cs" />
     <Compile Include="../Core/ClickOutput.Tests.cs" />

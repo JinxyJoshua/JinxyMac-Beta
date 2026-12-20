@@ -16,8 +16,30 @@ public sealed class AppSettings
     public double Cps { get; set; } = 10;
     public double Cdc { get; set; } = 50;
 
-    public bool HitFix { get; set; } = true;
+    /// <summary>
+    /// Hold every click long enough for the game to read it, at the cost of speed.
+    /// </summary>
+    /// <remarks>
+    /// Off since the full-speed engine arrived. It puts a floor under both halves
+    /// of every click, which held everybody near 33 a second however high the
+    /// slider went — and the engine now keeps both halves long enough to be seen
+    /// on its own, up to about 125. Whether it lands more hits in BedWars has
+    /// never actually been measured, which is the other reason not to force it on.
+    ///
+    /// <para>Turned off once for people who already had it on, by
+    /// <see cref="Migrate"/>. Turning it back on sticks.</para>
+    /// </remarks>
+    public bool HitFix { get; set; }
+
     public bool UltraAccuracy { get; set; }
+
+    /// <summary>Send clicks in pairs from 50 a second, rather than from 125.</summary>
+    /// <remarks>
+    /// Off by default, and a choice rather than a default because it cuts both
+    /// ways: some people find pairs land better, and some games read two clicks
+    /// with nothing between them as one press that never ended.
+    /// </remarks>
+    public bool FastPairs { get; set; }
 
     /// <summary>Which button the clicker presses. Stored by name, not number.</summary>
     /// <remarks>
@@ -83,7 +105,11 @@ public sealed class AppSettings
     /// </remarks>
     public int SchemaVersion { get; set; }
 
-    public const int CurrentSchema = 1;
+    /// <remarks>
+    /// 2 turned HitFix off once, for the full-speed engine. See
+    /// <see cref="HitFix"/>.
+    /// </remarks>
+    public const int CurrentSchema = 2;
 
     /// <summary>The first slot the switcher presses — a hotbar key, typed as a single letter or digit.</summary>
     public string SwitcherSlotA { get; set; } = "3";
@@ -265,12 +291,22 @@ public sealed class AppSettings
     /// </summary>
     private void Migrate()
     {
-        if (HotkeyCode == 0) HotkeyCode = -1;
-        if (ComboCode == 0) ComboCode = -1;
-        if (BuildCode == 0) BuildCode = -1;
-        if (RecordCode == 0) RecordCode = -1;
-        if (ReplayCode == 0) ReplayCode = -1;
-        if (SwitcherHotkeyCode == 0) SwitcherHotkeyCode = -1;
+        // Step 1: the hotkey sentinel moved from 0 to -1, so a stored 0 written
+        // before that meant "unbound" and has to be rewritten to say so.
+        if (SchemaVersion < 1)
+        {
+            if (HotkeyCode == 0) HotkeyCode = -1;
+            if (ComboCode == 0) ComboCode = -1;
+            if (BuildCode == 0) BuildCode = -1;
+            if (RecordCode == 0) RecordCode = -1;
+            if (ReplayCode == 0) ReplayCode = -1;
+            if (SwitcherHotkeyCode == 0) SwitcherHotkeyCode = -1;
+        }
+
+        // Step 2: HitFix off, once. It held everybody near 33 clicks a second,
+        // and the engine keeps a click readable on its own now. Once rather than
+        // every launch, so somebody who turns it back on keeps it on.
+        if (SchemaVersion < 2) HitFix = false;
 
         SchemaVersion = CurrentSchema;
         Save();

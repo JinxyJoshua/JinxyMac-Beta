@@ -624,11 +624,24 @@
                                 <Grid Margin="0,7">
                                     <StackPanel Margin="0,0,44,0">
                                         <TextBlock Text="HitFix" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Holds every click long enough for the game to read it. Caps very high CPS"
+                                        <TextBlock Text="Puts a floor under every press and every gap. That holds you near 33 a second whatever the slider says - the engine keeps a click readable without it now"
                                                    Foreground="{DynamicResource TextMuted}" FontSize="11"
                                                    TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <CheckBox Name="HitFixToggle" IsChecked="True"
+                                    <CheckBox Name="HitFixToggle"
+                                              HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <Separator/>
+
+                                <Grid Margin="0,7">
+                                    <StackPanel Margin="0,0,44,0">
+                                        <TextBlock Text="Fast pairs" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Send clicks two at a time from 50 a second instead of 125. Some find they land better - but a game can read two clicks with nothing between them as one press"
+                                                   Foreground="{DynamicResource TextMuted}" FontSize="11"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <CheckBox Name="FastPairsToggle"
                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                             </StackPanel>

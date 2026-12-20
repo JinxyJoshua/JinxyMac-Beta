@@ -365,6 +365,7 @@ public partial class MainWindow : Window
         };
 
         HitFixToggle.IsCheckedChanged += (_, _) => Publish();
+        FastPairsToggle.IsCheckedChanged += (_, _) => Publish();
         SpinToggle.IsCheckedChanged += (_, _) => Publish();
 
         // Content set from the one place that names these, so "Wheel" is not
@@ -676,11 +677,13 @@ public partial class MainWindow : Window
         // Building substitutes its own rate for the sliders, and drops HitFix
         // with them — a floor on the press length is exactly the thing the fixed
         // rate is choosing for itself.
+        bool pairs = FastPairsToggle.IsChecked == true;
+
         _clicker.Apply(_building
             ? new ClickSettings(Clicker.BuildCps, Clicker.BuildDuty, false,
                                 SpinToggle.IsChecked == true, SelectedButton)
             : new ClickSettings(cps, duty, hitFix,
-                                SpinToggle.IsChecked == true, SelectedButton));
+                                SpinToggle.IsChecked == true, SelectedButton, pairs));
 
         if (_building)
         {
@@ -1278,6 +1281,7 @@ public partial class MainWindow : Window
         DutySlider.Value = Math.Clamp(_settings.Cdc, DutySlider.Minimum, DutySlider.Maximum);
 
         HitFixToggle.IsChecked = _settings.HitFix;
+        FastPairsToggle.IsChecked = _settings.FastPairs;
         SpinToggle.IsChecked = _settings.UltraAccuracy;
 
         ClickButton restored = ClickButtons.Parse(_settings.ClickButton);
@@ -1365,6 +1369,7 @@ public partial class MainWindow : Window
         _settings.Cps = CpsSlider.Value;
         _settings.Cdc = DutySlider.Value;
         _settings.HitFix = HitFixToggle.IsChecked == true;
+        _settings.FastPairs = FastPairsToggle.IsChecked == true;
         _settings.UltraAccuracy = SpinToggle.IsChecked == true;
         _settings.ClickButton = SelectedButton.ToString();
 

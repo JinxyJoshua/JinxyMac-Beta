@@ -9,9 +9,22 @@ namespace JinxyMac.Core;
 /// controls have thread affinity, and the loop must never touch them.
 /// </remarks>
 public sealed record ClickSettings(
-    double Cps, double Duty, bool HitFix, bool Spin, ClickButton Button = ClickButton.Left)
+    double Cps, double Duty, bool HitFix, bool Spin, ClickButton Button = ClickButton.Left,
+    bool Pairs = false)
 {
     public ClickTiming Timing => ClickTimings.Resolve(Cps, Duty, HitFix);
+
+    /// <summary>
+    /// The turn the loop actually sends: how many clicks together, and for how
+    /// long each.
+    /// </summary>
+    /// <remarks>
+    /// Asked here rather than worked out in the loop, so the readout on the page
+    /// and the thread sending the clicks agree — the same reason
+    /// <see cref="Timing"/> lives here. They disagreeing is the bug that let
+    /// every setting above 20 CPS deliver the same thing with nothing saying so.
+    /// </remarks>
+    public ClickBurst Burst => ClickBurst.From(Timing, Pairs);
 }
 
 /// <summary>
@@ -120,41 +133,54 @@ public sealed class Clicker : IDisposable
                     continue;
                 }
 
-                ClickTiming timing = s.Timing;
-                double period = timing.PeriodMs;
-                double downMs = timing.DownMs;
+                // How many clicks go out together this turn, and for how long
+                // each is held. Above about 125 a second there is no longer room
+                // for a press and a gap that a game can both see, so they go out
+                // in pairs and then threes — and the rest shrinks to match, so
+                // the average stays exactly the rate that was asked for.
+                ClickBurst burst = s.Burst;
+
+                if (burst.Clicks < 1)
+                {
+                    Thread.Sleep(50);
+                    deadline = Stopwatch.GetTimestamp();
+                    continue;
+                }
 
                 // Bounded catch-up rather than a reset. The bound is what stops
                 // a long stall becoming one long burst.
                 long now = Stopwatch.GetTimestamp();
-                long maxLag = (long)(period * CatchUpPeriods * freq / 1000.0);
+                long maxLag = (long)(burst.LengthMs * CatchUpPeriods * freq / 1000.0);
                 if (deadline < now - maxLag) deadline = now - maxLag;
 
-                bool cancelled;
+                bool cancelled = false;
 
-                lock (_inputGate)
+                for (int i = 0; i < burst.Clicks && !cancelled; i++)
                 {
-                    ClickButton pressing = s.Button;
-
-                    _engine.MouseDown(pressing);
-                    held = pressing;
-                    deadline += (long)(downMs * freq / 1000.0);
-
-                    cancelled = !WaitUntil(deadline, s.Spin, token);
-
-                    if (!cancelled)
+                    lock (_inputGate)
                     {
-                        _engine.MouseUp(pressing);
-                        held = null;
-                        Interlocked.Increment(ref _clicks);
+                        ClickButton pressing = s.Button;
+
+                        _engine.MouseDown(pressing);
+                        held = pressing;
+                        deadline += (long)(burst.HoldMs * freq / 1000.0);
+
+                        cancelled = !WaitUntil(deadline, s.Spin, token);
+
+                        if (!cancelled)
+                        {
+                            _engine.MouseUp(pressing);
+                            held = null;
+                            Interlocked.Increment(ref _clicks);
+                        }
                     }
                 }
 
                 if (cancelled) break;
 
-                // Outside the lock: the gap is when shake is free to move, and
-                // it is most of the cycle.
-                deadline += (long)((period - downMs) * freq / 1000.0);
+                // Outside the lock: the rest is when shake is free to move, and
+                // at ordinary speeds it is most of the turn.
+                deadline += (long)(burst.RestMs * freq / 1000.0);
                 if (!WaitUntil(deadline, s.Spin, token)) break;
             }
         }
@@ -200,51 +226,21 @@ public sealed class Clicker : IDisposable
     /// Waits until an absolute timestamp, so time spent sending input cannot
     /// compound into drift.
     /// </summary>
-    private static bool WaitUntil(long target, bool spin, CancellationToken token)
-    {
-        long freq = Stopwatch.Frequency;
-        var spinner = new SpinWait();
-
-        while (true)
-        {
-            if (token.IsCancellationRequested) return false;
-
-            long remaining = target - Stopwatch.GetTimestamp();
-            if (remaining <= 0) return true;
-
-            double ms = remaining * 1000.0 / freq;
-
-            if (!spin)
-            {
-                int whole = (int)ms;
-                if (whole <= 0) return true;
-
-                // Sliced: at a low rate a single hold runs to seconds, and an
-                // uninterruptible sleep there would keep the button physically
-                // down that long after a stop.
-                Thread.Sleep(Math.Min(whole, CoarseSleepSliceMs));
-                continue;
-            }
-
-            if (ms > 2.0)
-            {
-                Thread.Sleep(1);
-            }
-            else
-            {
-                // SpinOnce, not a bare Thread.SpinWait: this branch runs up to
-                // twice a cycle with Ultra Accuracy on, and a spin that never
-                // yields burns a core against the game the whole time. This is
-                // the same fix, for the same reason, as MacroRunner.Wait
-                // (Core/KeyMacro.cs) — the two loops now spin the same way, so
-                // a stutter fixed in one shape does not linger in the other.
-                // sleep1Threshold: -1 disables SpinOnce's own escalation to
-                // Sleep(1), which would overshoot this branch's already-tight
-                // 2 ms window.
-                spinner.SpinOnce(sleep1Threshold: -1);
-            }
-        }
-    }
+    /// <remarks>
+    /// Both paths now go through <see cref="PreciseWait"/>, which sleeps on the
+    /// system's own absolute-deadline timer and spins only the last fraction of
+    /// a millisecond. What was here before leaned on <c>Thread.Sleep</c>, which
+    /// comes back up to a couple of milliseconds late — most of the gap between
+    /// one click and the next at any real speed, and the reason a rate set high
+    /// arrived lower than it said.
+    ///
+    /// <para><paramref name="spin"/> (Ultra Accuracy) now only decides how much
+    /// of the tail is spun rather than whether the wait is accurate at all. The
+    /// slice that keeps a stop prompt during a long hold lives in PreciseWait
+    /// now, so it applies to both.</para>
+    /// </remarks>
+    private static bool WaitUntil(long target, bool spin, CancellationToken token) =>
+        PreciseWait.Until(target, exact: spin, token);
 
     public void Dispose() => Stop();
 
