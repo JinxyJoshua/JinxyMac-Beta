@@ -91,13 +91,42 @@ public class PictureSizeTests
         bool key = false;
         var finder = new SizeFinder(1, () => 1, AutoKitWatcher.SizeStep);   // sure of the wrong one
         using var studied = new ManualResetEventSlim();
-        using var watcher = new AutoKitWatcher(_ => Volatile.Read(ref game), (_, _) => { }, size: finder, held: _ => Volatile.Read(ref key));
+        using var glimpsed = new ManualResetEventSlim();
+
+        using var watcher = new AutoKitWatcher(
+            _ =>
+            {
+                GrayImage now = Volatile.Read(ref game);
+
+                // The look that counts: the prompt on screen and the key held.
+                // That is the glimpse the whole thing is about.
+                if (Volatile.Read(ref key)) glimpsed.Set();
+
+                return now;
+            },
+            (_, _) => { }, size: finder, held: _ => Volatile.Read(ref key));
+
         watcher.Studied += (_, _, _) => studied.Set();
         watcher.Watch("Pirate Davey", Taught(), 'X', onlyWatch: true);
 
+        // Looking first with the key up, because the study is set off by the key
+        // going down rather than by it being down: held from the very first
+        // look, there is no press for the watcher to notice.
         Thread.Sleep(250);
+
         Volatile.Write(ref key, true);
-        Thread.Sleep(300);
+
+        // Waited for, not slept through. This held the prompt and the key for a
+        // fixed 300ms and assumed the watcher would look inside it; on a busy
+        // runner it sometimes did not look at all, so no glimpse was ever taken
+        // and no amount of waiting afterwards could have helped. That is why it
+        // failed on a different size each run rather than on the slow ones.
+        Assert.True(glimpsed.Wait(30_000), "the watcher never looked while the key was held");
+
+        // A moment more, so the look that saw it is finished with rather than
+        // cut off halfway by the screen changing underneath it.
+        Thread.Sleep(150);
+
         Volatile.Write(ref game, without);
         Volatile.Write(ref key, false);
 
