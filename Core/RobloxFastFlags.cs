@@ -152,13 +152,13 @@ public sealed class RobloxFastFlags
     /// </remarks>
     public static IReadOnlyList<FastFlag> FpsBoost { get; } = new[]
     {
-        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistance", "1",
+        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistance", "0",
             "Unioned parts drop to simpler shapes immediately rather than at distance."),
-        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistanceL12", "1",
+        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistanceL12", "0",
             "The same, for the next level of detail down."),
-        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistanceL23", "1",
+        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistanceL23", "0",
             "And the next."),
-        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistanceL34", "1",
+        new FastFlag("DFIntCSGLevelOfDetailSwitchingDistanceL34", "0",
             "And the last, so the simplest shape is used throughout."),
         new FastFlag("DFFlagTextureQualityOverrideEnabled", "True",
             "Lets the texture quality below be applied at all."),
@@ -166,7 +166,11 @@ public sealed class RobloxFastFlags
             "Lowest texture detail. The largest single saving on a weak GPU."),
         new FastFlag("DFIntDebugFRMQualityLevelOverride", "1",
             "Pins the overall render quality to its lowest level."),
-        new FastFlag("FIntDebugForceMSAASamples", "0",
+        // One sample per pixel, which is what "no anti-aliasing" means. This was
+        // 0 when the bundle was ported from an older Windows build, and 0
+        // samples is not a thing — the newer per-flag list says 1, and the two
+        // disagreeing is what FlagSettingsTests caught.
+        new FastFlag("FIntDebugForceMSAASamples", "1",
             "Turns off anti-aliasing."),
         new FastFlag("FIntFRMMaxGrassDistance", "0",
             "Stops grass rendering at distance."),

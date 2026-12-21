@@ -34,6 +34,8 @@
     <Compile Include="../Core/NavLayout.cs" />
     <Compile Include="../Core/NavLayout.Tests.cs" />
     <Compile Include="../Core/FlagAccess.cs" />
+    <Compile Include="../Core/FlagSettings.cs" />
+    <Compile Include="../Core/FlagSettings.Tests.cs" />
     <Compile Include="../Core/RobloxFrameRate.cs" />
     <Compile Include="../Core/RobloxFrameRate.Tests.cs" />
     <Compile Include="../Core/FlagAccess.Tests.cs" />
