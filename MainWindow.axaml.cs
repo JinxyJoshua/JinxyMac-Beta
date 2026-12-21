@@ -173,6 +173,7 @@ public partial class MainWindow : Window
         WireNavCustomize();
         WireFlagImport();
         WireKitMacros();
+        WireCrossbow();
         WireMacros();
         WireSwitcher();
         WireMacroBadge();
@@ -995,6 +996,7 @@ public partial class MainWindow : Window
         else if (code == _settings.RecordCode) _ = ToggleRecording();
         else if (code == _settings.ReplayCode) _ = SaveReplay();
         else if (code == _settings.SwitcherHotkeyCode) ToggleSwitcherHotkey();
+        else if (code == _settings.CrossbowHotkeyCode) CrossbowHotkeyPressed();
         else if (MacroWithHotkey(code) is KeyMacro macro) ToggleMacroHotkey(macro);
     }
 
@@ -1145,7 +1147,8 @@ public partial class MainWindow : Window
         ("building", _settings.BuildCode, _settings.BuildName),
         ("record", _settings.RecordCode, _settings.RecordName),
         ("save replay", _settings.ReplayCode, _settings.ReplayName),
-        ("switcher", _settings.SwitcherHotkeyCode, _settings.SwitcherHotkeyName)
+        ("switcher", _settings.SwitcherHotkeyCode, _settings.SwitcherHotkeyName),
+        ("crossbow", _settings.CrossbowHotkeyCode, _settings.CrossbowHotkeyName)
     };
 
     /// <summary>
@@ -1170,7 +1173,8 @@ public partial class MainWindow : Window
             ? new[]
             {
                 _settings.HotkeyCode, _settings.ComboCode, _settings.BuildCode,
-                _settings.RecordCode, _settings.ReplayCode, _settings.SwitcherHotkeyCode
+                _settings.RecordCode, _settings.ReplayCode, _settings.SwitcherHotkeyCode,
+                _settings.CrossbowHotkeyCode
             }.Concat(MacroHotkeyCodes())
             : Array.Empty<int>());
 
@@ -1265,6 +1269,7 @@ public partial class MainWindow : Window
         LoadAimTrainer(_settings);
         LoadScoreboard(_settings);
         LoadKitFusion(_settings);
+        LoadCrossbow(_settings);
 
         // Last of the loading, because it moves the sidebar buttons about and
         // may tick a different one: everything those handlers reach has to be

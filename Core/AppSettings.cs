@@ -193,6 +193,38 @@ public sealed class AppSettings
     /// <summary>Roll two kits to play together rather than one.</summary>
     public bool KitFusion { get; set; }
 
+    // ---- the crossbow switcher ----
+
+    /// <summary>The hotbar slot the crossbow is in, and the one the sword is in.</summary>
+    public string CrossbowSlot { get; set; } = "2";
+
+    public string CrossbowSwordSlot { get; set; } = "1";
+
+    /// <summary>
+    /// How long the crossbow is out before the shot, and how long the sword is
+    /// back for afterwards.
+    /// </summary>
+    /// <remarks>
+    /// The shipped values are the best ones: together with the shot they make
+    /// one shot every 1.33 seconds, just past the game's 1.3 second cooldown.
+    /// Faster than that wastes shots. The Windows build had to migrate people
+    /// off older numbers; this one starts here, so there is nothing to move.
+    /// </remarks>
+    public int CrossbowOutMs { get; set; } = CrossbowSwitcher.BestBowMs;
+
+    public int CrossbowSwordMs { get; set; } = CrossbowSwitcher.BestSwordMs;
+
+    /// <summary>Its own hotkey, separate from the clicker's.</summary>
+    public int CrossbowHotkeyCode { get; set; } = -1;
+
+    public string CrossbowHotkeyName { get; set; } = "Not set";
+
+    /// <summary>Hold the hotkey to fire, rather than pressing it to latch.</summary>
+    public bool CrossbowHold { get; set; }
+
+    /// <summary>Run the clicker alongside it, at whatever rate the sliders say.</summary>
+    public bool CrossbowClicks { get; set; } = true;
+
     /// <summary>
     /// How big this screen draws kit prompts, next to what the system reports.
     /// </summary>

@@ -100,10 +100,16 @@ public class PreciseWaitTests
     [Fact]
     public void TheAccuratePathIsAvailableOnAMac()
     {
+        // Only a Mac has one. Elsewhere this deliberately reads false, which is
+        // what the timing-sensitive tests key off to loosen their bounds.
+        if (!OperatingSystem.IsMacOS())
+        {
+            Assert.False(PreciseWait.HighResolutionAvailable);
+            return;
+        }
+
         Assert.True(PreciseWait.HighResolutionAvailable,
             "mach_wait_until could not be reached, so every wait is falling back to Thread.Sleep");
-
-        if (!OperatingSystem.IsMacOS()) return;
 
         // 24 MHz on Apple silicon, 1 GHz on Intel — a tick is a nanosecond there.
         // Anything outside this means the timebase was read wrongly, which would

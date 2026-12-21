@@ -1390,6 +1390,86 @@
                         <!-- Three across, dividing the width between them, rather than fixed-width
                              tiles that wrap: a fixed width either leaves a column of dead
                              space or spills, depending on the window. -->
+                        <!-- The crossbow switcher, first because it is the one
+                             most people come to this page for. See
+                             MainWindow.Crossbow.cs. -->
+                        <Border Classes="card">
+                            <StackPanel>
+                                <DockPanel LastChildFill="False">
+                                    <ToggleSwitch Name="CrossbowEnabled" DockPanel.Dock="Right"
+                                                  OnContent="" OffContent=""
+                                                  VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="52" Height="52" CornerRadius="8"
+                                                ClipToBounds="True"
+                                                Background="{DynamicResource Sunken}"
+                                                VerticalAlignment="Center">
+                                            <Image Name="CrossbowImage" Stretch="UniformToFill"/>
+                                        </Border>
+                                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Crossbow switcher" Classes="label"/>
+                                            <TextBlock Classes="hint"
+                                                       Text="Takes the crossbow out, fires one shot and puts the sword back, on a schedule that does not drift."/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,Auto,Auto,Auto,*">
+                                    <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                                        <TextBox Name="CrossbowSlotBox" Width="62" Height="36"
+                                                 MaxLength="1" HorizontalContentAlignment="Center"/>
+                                        <TextBlock Text="Crossbow key" Classes="tiny" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,18,0">
+                                        <TextBox Name="CrossbowSwordBox" Width="62" Height="36"
+                                                 MaxLength="1" HorizontalContentAlignment="Center"/>
+                                        <TextBlock Text="Sword key" Classes="tiny" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0,0,18,0">
+                                        <TextBox Name="CrossbowOutBox" Width="86" Height="36"
+                                                 HorizontalContentAlignment="Center"/>
+                                        <TextBlock Text="Out for (ms)" Classes="tiny" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Margin="0,0,18,0">
+                                        <TextBox Name="CrossbowSwordMsBox" Width="86" Height="36"
+                                                 HorizontalContentAlignment="Center"/>
+                                        <TextBlock Text="Sword for (ms)" Classes="tiny" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <Button Name="CrossbowBestButton" Grid.Column="4"
+                                            Content="Use the best times" Height="36" Padding="14,0"
+                                            VerticalAlignment="Top" HorizontalAlignment="Left"/>
+                                </Grid>
+
+                                <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,Auto,*">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal"
+                                                VerticalAlignment="Center">
+                                        <Button Name="CrossbowHotkeyButton" Content="Not set"
+                                                Height="36" MinWidth="120" Padding="14,0"/>
+                                        <Button Name="ClearCrossbowHotkeyButton" Content="&#215;"
+                                                Height="36" Width="36" Margin="6,0,0,0"/>
+                                    </StackPanel>
+
+                                    <WrapPanel Name="CrossbowModePanel" Grid.Column="1" Margin="18,0,0,0"
+                                               VerticalAlignment="Center">
+                                        <RadioButton Classes="segment" GroupName="CrossbowMode"
+                                                     Tag="toggle" Content="Toggle" IsChecked="True"/>
+                                        <RadioButton Classes="segment" GroupName="CrossbowMode"
+                                                     Tag="hold" Content="Hold"/>
+                                    </WrapPanel>
+                                </Grid>
+
+                                <CheckBox Name="CrossbowClicksToggle" Margin="0,14,0,0"
+                                          Content="Autoclicker on too, at your speed"/>
+
+                                <TextBlock Name="CrossbowStatus" Classes="hint" Margin="0,12,0,0"
+                                           Text="Off."/>
+
+                                <TextBlock Classes="hint" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           HorizontalAlignment="Left" MaxWidth="620"
+                                           Text="One swap is one shot, whatever your click speed: the clicker is held off from before the crossbow comes out until after the sword is back. It pauses while Jinxy is in front or you are typing, and stopping always puts the sword back with nothing left held."/>
+                            </StackPanel>
+                        </Border>
+
                         <UniformGrid Name="KitMacroList" Columns="3"/>
 
                         <Border Classes="card">

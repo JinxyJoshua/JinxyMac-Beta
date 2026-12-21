@@ -155,7 +155,8 @@ public static class PreciseWait
     /// unnoticed. A test asserts this is true on macOS, so a broken import says
     /// so in one line instead of turning up as a timing failure.
     /// </remarks>
-    public static bool HighResolutionAvailable => !OperatingSystem.IsMacOS() || MachTicksPerMs > 0;
+    public static bool HighResolutionAvailable =>
+        OperatingSystem.IsMacOS() && MachTicksPerMs > 0;
 
     /// <summary>Mach ticks in a millisecond, or 0 where there are none. For tests.</summary>
     public static double TicksPerMillisecond => MachTicksPerMs;

@@ -47,6 +47,8 @@
     <Compile Include="TestPicture.cs" />
     <Compile Include="../Core/Vision/CannonBreaker.cs" />
     <Compile Include="../Core/Vision/CannonBreaker.Tests.cs" />
+    <Compile Include="../Core/Vision/CrossbowSwitcher.cs" />
+    <Compile Include="../Core/Vision/CrossbowSwitcher.Tests.cs" />
     <Compile Include="../Core/FlagSettings.cs" />
     <Compile Include="../Core/FlagSettings.Tests.cs" />
     <Compile Include="../Core/RobloxFrameRate.cs" />

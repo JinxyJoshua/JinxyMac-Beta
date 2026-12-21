@@ -74,6 +74,7 @@
     <EmbeddedResource Include="Assets/Prompts/star-collector-stella.png" LogicalName="prompt-star-collector-stella.png" />
     <EmbeddedResource Include="Assets/Prompts/leave-item-shop.png" LogicalName="prompt-leave-item-shop.png" />
     <EmbeddedResource Include="Assets/key-letters.png" LogicalName="key-letters.png" />
+    <EmbeddedResource Include="Assets/crossbow.png" LogicalName="crossbow.png" />
   </ItemGroup>
 
   <ItemGroup>
