@@ -42,6 +42,8 @@
     <Compile Include="../Core/Vision/AbilityButton.Tests.cs" />
     <Compile Include="../Core/Vision/KeyLetters.cs" />
     <Compile Include="../Core/Vision/GamePicture.cs" />
+    <Compile Include="../Core/Vision/GameWindow.cs" />
+    <Compile Include="../Core/Vision/GameWindow.Tests.cs" />
     <Compile Include="TestPicture.cs" />
     <Compile Include="../Core/Vision/CannonBreaker.cs" />
     <Compile Include="../Core/Vision/CannonBreaker.Tests.cs" />
