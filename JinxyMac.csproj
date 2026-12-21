@@ -57,6 +57,23 @@
       which looks it up by string.
     -->
     <EmbeddedResource Include="Assets/DefaultWallpaper.png" LogicalName="DefaultWallpaper.png" />
+
+    <!--
+      The kit prompts, and the sheet the button kits read their key off.
+      Embedded rather than shipped as files: they are what the matching compares
+      against, so a missing one is not a missing picture but a kit that silently
+      never fires. LogicalName pins the name each is looked up by, so moving the
+      files cannot break the lookup — the same reasoning as the wallpaper above.
+    -->
+    <EmbeddedResource Include="Assets/Prompts/hannah.png" LogicalName="prompt-hannah.png" />
+    <EmbeddedResource Include="Assets/Prompts/pirate-davey.png" LogicalName="prompt-pirate-davey.png" />
+    <EmbeddedResource Include="Assets/Prompts/evelynn.png" LogicalName="prompt-evelynn.png" />
+    <EmbeddedResource Include="Assets/Prompts/grim-reaper.png" LogicalName="prompt-grim-reaper.png" />
+    <EmbeddedResource Include="Assets/Prompts/beekeeper-beatrix.png" LogicalName="prompt-beekeeper-beatrix.png" />
+    <EmbeddedResource Include="Assets/Prompts/metal-detector.png" LogicalName="prompt-metal-detector.png" />
+    <EmbeddedResource Include="Assets/Prompts/star-collector-stella.png" LogicalName="prompt-star-collector-stella.png" />
+    <EmbeddedResource Include="Assets/Prompts/leave-item-shop.png" LogicalName="prompt-leave-item-shop.png" />
+    <EmbeddedResource Include="Assets/key-letters.png" LogicalName="key-letters.png" />
   </ItemGroup>
 
   <ItemGroup>
