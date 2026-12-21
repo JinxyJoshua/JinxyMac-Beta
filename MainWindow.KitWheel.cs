@@ -895,13 +895,19 @@ public partial class MainWindow
 
         // Built up front and ending on the winner, so the last thing shown is
         // the result rather than a coincidence of where the timer stopped.
-        var reel = new List<string>();
-        for (int i = 0; i < ReelLength; i++) reel.Add(pool[_kitRandom.Next(pool.Count)]);
-        reel.Add(winner);
+        List<string> reel = ReelTo(winner, pool);
+
+        // A fusion rolls two at once, side by side, and they slow down
+        // together: one ticker drives both, so they cannot drift apart or
+        // land at different moments.
+        bool fusion = winners.Count > 1;
+        List<string>? reel2 = fusion ? ReelTo(winners[1], pool) : null;
 
         ReelBar.Value = 0;
         ReelBar.IsVisible = true;
         ReelStack.IsVisible = true;
+        ReelStack2.IsVisible = fusion;
+        ReelPlus.IsVisible = fusion;
         RollHeadlineText.IsVisible = false;
 
         int at = 0;
@@ -923,7 +929,13 @@ public partial class MainWindow
                 return;
             }
 
-            ShowPassingKit(reel[at], ticker.Interval.TotalMilliseconds);
+            ShowPassingKit(ReelOne, reel[at], ticker.Interval.TotalMilliseconds);
+
+            // The second reel is a different run of names ending on a
+            // different kit, so the two are plainly separate rolls rather
+            // than the same one drawn twice.
+            if (reel2 != null)
+                ShowPassingKit(ReelTwo, reel2[at], ticker.Interval.TotalMilliseconds);
 
             // Cubed, so it holds its speed for most of the reel and then
             // loses it quickly at the end — a linear slowdown feels like
@@ -944,6 +956,17 @@ public partial class MainWindow
         ticker.Start();
     }
 
+    /// <summary>A run of passing names ending on the kit that was rolled.</summary>
+    private List<string> ReelTo(string winner, List<string> pool)
+    {
+        var reel = new List<string>();
+
+        for (int i = 0; i < ReelLength; i++) reel.Add(pool[_kitRandom.Next(pool.Count)]);
+
+        reel.Add(winner);
+        return reel;
+    }
+
     /// <summary>
     /// Dissolves one kit into the next.
     /// </summary>
@@ -952,15 +975,58 @@ public partial class MainWindow
     /// than fixed: a set duration is longer than the gap at the start of the
     /// reel, so the fades would stack and nothing is ever fully drawn.
     /// </param>
-    private void ShowPassingKit(string kit, double gapMs)
+    /// <summary>
+    /// One reel: the two layers it dissolves between, and which is in front.
+    /// </summary>
+    /// <remarks>
+    /// A fusion rolls two kits side by side, so the reel is a thing there can be
+    /// two of rather than a fixed set of controls. The alternative was a second
+    /// copy of the fade logic for the second reel, which is the kind of pair
+    /// that drifts.
+    /// </remarks>
+    private sealed class Reel
+    {
+        public Reel(Grid stack, StackPanel a, StackPanel b, Image imageA, Image imageB,
+                    TextBlock nameA, TextBlock nameB)
+        {
+            Stack = stack;
+            LayerA = a;
+            LayerB = b;
+            ImageA = imageA;
+            ImageB = imageB;
+            NameA = nameA;
+            NameB = nameB;
+        }
+
+        public Grid Stack { get; }
+        public StackPanel LayerA { get; }
+        public StackPanel LayerB { get; }
+        public Image ImageA { get; }
+        public Image ImageB { get; }
+        public TextBlock NameA { get; }
+        public TextBlock NameB { get; }
+
+        /// <summary>Which layer is showing. They trade places on every change.</summary>
+        public bool OnA { get; set; } = true;
+    }
+
+    private Reel? _reelOne, _reelTwo;
+
+    private Reel ReelOne => _reelOne ??= new Reel(
+        ReelStack, ReelLayerA, ReelLayerB, ReelImageA, ReelImageB, ReelNameA, ReelNameB);
+
+    private Reel ReelTwo => _reelTwo ??= new Reel(
+        ReelStack2, ReelLayerA2, ReelLayerB2, ReelImageA2, ReelImageB2, ReelNameA2, ReelNameB2);
+
+    private void ShowPassingKit(Reel reel, string kit, double gapMs)
     {
         // The layer that is currently invisible takes the new kit, then the
         // two trade places. Nothing is ever blank: the outgoing kit is still
         // there at full strength as the incoming one arrives over it.
-        StackPanel incoming = _kitReelOnA ? ReelLayerB : ReelLayerA;
-        StackPanel outgoing = _kitReelOnA ? ReelLayerA : ReelLayerB;
-        Image target = _kitReelOnA ? ReelImageB : ReelImageA;
-        TextBlock label = _kitReelOnA ? ReelNameB : ReelNameA;
+        StackPanel incoming = reel.OnA ? reel.LayerB : reel.LayerA;
+        StackPanel outgoing = reel.OnA ? reel.LayerA : reel.LayerB;
+        Image target = reel.OnA ? reel.ImageB : reel.ImageA;
+        TextBlock label = reel.OnA ? reel.NameB : reel.NameA;
 
         label.Text = kit;
         target.Source = LoadKitImage(kit);
@@ -980,17 +1046,17 @@ public partial class MainWindow
         incoming.Opacity = 1.0;
         outgoing.Opacity = 0.0;
 
-        _kitReelOnA = !_kitReelOnA;
+        reel.OnA = !reel.OnA;
     }
 
     /// <summary>Puts a kit on the front layer with no transition.</summary>
-    private void SetReelKit(string kit)
+    private void SetReelKit(Reel reel, string kit)
     {
-        StackPanel front = _kitReelOnA ? ReelLayerA : ReelLayerB;
-        StackPanel back = _kitReelOnA ? ReelLayerB : ReelLayerA;
+        StackPanel front = reel.OnA ? reel.LayerA : reel.LayerB;
+        StackPanel back = reel.OnA ? reel.LayerB : reel.LayerA;
 
-        (_kitReelOnA ? ReelNameA : ReelNameB).Text = kit;
-        (_kitReelOnA ? ReelImageA : ReelImageB).Source = LoadKitImage(kit);
+        (reel.OnA ? reel.NameA : reel.NameB).Text = kit;
+        (reel.OnA ? reel.ImageA : reel.ImageB).Source = LoadKitImage(kit);
 
         front.Transitions = null;
         back.Transitions = null;
@@ -1017,23 +1083,26 @@ public partial class MainWindow
         // happened.
         RefreshKitWheel();
 
-        SetReelKit(winner);
-
         bool fused = winners.Count > 1;
-        string headline = fused ? $"{winner}  +  {winners[1]}" : winner;
 
+        SetReelKit(ReelOne, winner);
+        if (fused) SetReelKit(ReelTwo, winners[1]);
+
+        ReelStack2.IsVisible = fused;
+        ReelPlus.IsVisible = fused;
+
+        // The kits are on the reels themselves now, so the headline says what
+        // happened rather than repeating their names underneath them.
         if (!KitWheel.IsComplete(_kitRoster.Selected, _kitRolled))
         {
-            RollBadgeText.Text = fused ? "FUSION LOCKED IN" : "KIT LOCKED IN";
-            RollHeadlineText.Text = headline;
+            RollBadgeText.Text = fused ? "Fusion locked in" : "Kit locked in";
             RollSubText.Text = fused
                 ? "Play these two together, then roll again"
                 : "Play this one, then roll again";
         }
         else
         {
-            RollBadgeText.Text = "RUN COMPLETE";
-            RollHeadlineText.Text = headline;
+            RollBadgeText.Text = "Run complete";
             RollSubText.Text = "That was the last one — run complete";
         }
     }

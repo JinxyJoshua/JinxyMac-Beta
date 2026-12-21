@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -26,7 +28,7 @@ namespace JinxyMac;
 /// </remarks>
 public partial class MainWindow
 {
-    private sealed record KitCard(AutoKitInfo Kit, CheckBox Switch, TextBlock State);
+    private sealed record KitCard(AutoKitInfo Kit, ToggleSwitch Switch, TextBlock State);
 
     private readonly List<KitCard> _kitCards = new();
     private readonly MacGameView _view = new();
@@ -92,61 +94,82 @@ public partial class MainWindow
             KitMacroList.Children.Add(KitCardFor(kit));
     }
 
+
+    /// <summary>
+    /// A mark for each role, in characters every Mac has.
+    /// </summary>
+    /// <remarks>
+    /// The Windows build uses Segoe MDL2 icons, a font that does not exist on a
+    /// Mac — those codepoints would come out as empty boxes. These are ordinary
+    /// symbols instead, which is the only part of the card's look that could not
+    /// come across as it was.
+    /// </remarks>
+    private static string GlyphFor(string role) => role switch
+    {
+        "MOVEMENT" => "\u27A4",   // arrow
+        "FIGHTER" => "\u2694",    // crossed swords
+        "ECONOMY" => "\u25C8",    // diamond
+        _ => "\u2605"             // star
+    };
+
     private Control KitCardFor(AutoKitInfo kit)
     {
+        Color tint = Color.Parse(kit.Colour);
+        var tinted = new SolidColorBrush(tint);
+
         var state = new TextBlock
         {
             Text = "Off",
-            FontSize = 12,
+            FontSize = 11,
             Foreground = Themed("TextMuted", Colors.Gray),
-            Margin = new Avalonia.Thickness(0, 4, 0, 0)
+            Margin = new Thickness(0, 10, 0, 0),
+            TextWrapping = TextWrapping.Wrap
         };
 
-        var toggle = new CheckBox { VerticalAlignment = VerticalAlignment.Center };
+        var toggle = new ToggleSwitch
+        {
+            OnContent = null,
+            OffContent = null,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
 
         toggle.IsCheckedChanged += (_, _) => KitSwitched(kit, toggle);
 
-        var name = new TextBlock
-        {
-            Text = kit.Name,
-            FontSize = 15,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = Themed("TextBright", Colors.White)
-        };
+        var body = new StackPanel();
 
-        var role = new TextBlock
-        {
-            Text = $"{kit.Role}  ·  {kit.Ability}  ·  {kit.Key}",
-            FontSize = 11,
-            FontWeight = FontWeight.Medium,
-            Foreground = Accent(),
-            Margin = new Avalonia.Thickness(0, 3, 0, 0)
-        };
+        body.Children.Add(KitCardHeader(kit, tinted));
+        body.Children.Add(KitCardArt(kit));
+        body.Children.Add(KitCardControls(kit, tinted, toggle));
 
-        var about = new TextBlock
+        body.Children.Add(new TextBlock
         {
             Text = kit.About,
             FontSize = 12,
             Foreground = Themed("TextMuted", Colors.Gray),
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 520,
-            Margin = new Avalonia.Thickness(0, 6, 0, 0)
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 12, 0, 0)
+        });
+
+        // Void Knight spends real resources, so what he is allowed to spend is
+        // on his own card rather than buried in settings.
+        if (kit.Name == "Void Knight") body.Children.Add(VoidOptions(tinted));
+
+        body.Children.Add(state);
+
+        var frame = new Grid();
+        frame.Children.Add(body);
+
+        foreach (Control corner in Corners(tinted)) frame.Children.Add(corner);
+
+        var card = new Border
+        {
+            Padding = new Thickness(14),
+            Margin = new Thickness(0, 0, 12, 12),
+            Child = frame
         };
 
-        var words = new StackPanel { Margin = new Avalonia.Thickness(0, 0, 44, 0) };
-        words.Children.Add(name);
-        words.Children.Add(role);
-        words.Children.Add(about);
-        words.Children.Add(state);
-
-        var row = new Grid();
-        row.Children.Add(words);
-
-        toggle.HorizontalAlignment = HorizontalAlignment.Right;
-        toggle.VerticalAlignment = VerticalAlignment.Top;
-        row.Children.Add(toggle);
-
-        var card = new Border { Padding = new Avalonia.Thickness(16, 14, 16, 14), Child = row };
         card.Classes.Add("card");
 
         _kitCards.Add(new KitCard(kit, toggle, state));
@@ -154,9 +177,233 @@ public partial class MainWindow
         return card;
     }
 
+    /// <summary>The kit's name, and its role in the corner.</summary>
+    private Control KitCardHeader(AutoKitInfo kit, IBrush tint)
+    {
+        var badge = new Border
+        {
+            Width = 26,
+            Height = 26,
+            CornerRadius = new CornerRadius(13),
+            BorderThickness = new Thickness(1),
+            BorderBrush = tint,
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = GlyphFor(kit.Role),
+                FontSize = 12,
+                Foreground = tint,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+
+        var role = new TextBlock
+        {
+            Text = kit.Role,
+            FontSize = 10,
+            FontWeight = FontWeight.Bold,
+            Foreground = tint,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var right = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        right.Children.Add(role);
+        right.Children.Add(badge);
+
+        var header = new DockPanel { LastChildFill = false };
+
+        DockPanel.SetDock(right, Dock.Right);
+        header.Children.Add(right);
+
+        header.Children.Add(new TextBlock
+        {
+            Text = kit.Name,
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = Themed("TextBright", Colors.White),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+
+        return header;
+    }
+
+    /// <summary>The kit's picture, which is what makes the card recognisable.</summary>
+    private Control KitCardArt(AutoKitInfo kit)
+    {
+        Bitmap? art = LoadKitImage(kit.Name);
+
+        Control face = art != null
+            ? new Image { Source = art, Stretch = Stretch.UniformToFill }
+            : new TextBlock
+            {
+                Text = kit.Name,
+                FontSize = 13,
+                Foreground = Themed("TextMuted", Colors.Gray),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+        return new Border
+        {
+            Height = 148,
+            CornerRadius = new CornerRadius(8),
+            ClipToBounds = true,
+            Margin = new Thickness(0, 12, 0, 0),
+            Background = Themed("Sunken", Colors.Black),
+            Child = face
+        };
+    }
+
+    /// <summary>The key, the ability it fires, and the switch.</summary>
+    private Control KitCardControls(AutoKitInfo kit, IBrush tint, ToggleSwitch toggle)
+    {
+        var key = new Border
+        {
+            Width = 24,
+            Height = 24,
+            CornerRadius = new CornerRadius(5),
+            Background = Themed("Control", Colors.DimGray),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = kit.Key.ToString(),
+                FontSize = 12,
+                FontWeight = FontWeight.Bold,
+                Foreground = Themed("TextBright", Colors.White),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+
+        var ability = new TextBlock
+        {
+            Text = kit.Ability,
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = tint,
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+
+        var left = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        left.Children.Add(key);
+        left.Children.Add(ability);
+
+        var row = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 14, 0, 0) };
+
+        DockPanel.SetDock(toggle, Dock.Right);
+        row.Children.Add(toggle);
+        row.Children.Add(left);
+
+        return row;
+    }
+
+    /// <summary>What Void Knight is allowed to spend.</summary>
+    private Control VoidOptions(IBrush tint)
+    {
+        var all = new StackPanel { Margin = new Thickness(0, 14, 0, 0), Spacing = 8 };
+
+        all.Children.Add(VoidOption("Feed iron (first two levels)",
+            _settings.VoidSpendsIron, on => _settings.VoidSpendsIron = on));
+
+        all.Children.Add(VoidOption("Feed emeralds (last two levels)",
+            _settings.VoidSpendsEmeralds, on => _settings.VoidSpendsEmeralds = on));
+
+        return all;
+    }
+
+    private Control VoidOption(string label, bool on, Action<bool> set)
+    {
+        var toggle = new ToggleSwitch
+        {
+            IsChecked = on,
+            OnContent = null,
+            OffContent = null,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+
+        toggle.IsCheckedChanged += (_, _) =>
+        {
+            set(toggle.IsChecked == true);
+            _settings.Save();
+
+            // Takes effect on the next switch-on rather than mid-run: changing
+            // what he spends while he is feeding would be a surprise.
+            foreach (KitCard card in _kitCards.Where(c => c.Kit.Name == "Void Knight"))
+                if (card.Switch.IsChecked == true)
+                {
+                    card.Switch.IsChecked = false;
+                    card.Switch.IsChecked = true;
+                }
+        };
+
+        var row = new DockPanel { LastChildFill = false };
+
+        DockPanel.SetDock(toggle, Dock.Right);
+        row.Children.Add(toggle);
+
+        row.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+            Foreground = Themed("TextMuted", Colors.Gray),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
+        });
+
+        return row;
+    }
+
+    /// <summary>
+    /// The four corner marks that frame a card.
+    /// </summary>
+    /// <remarks>
+    /// Drawn as four small borders with two sides each rather than as a picture,
+    /// so they take the kit's own colour and stay sharp at any scale.
+    /// </remarks>
+    private static IEnumerable<Control> Corners(IBrush tint)
+    {
+        (HorizontalAlignment X, VerticalAlignment Y, Thickness Sides)[] corners =
+        {
+            (HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(2, 2, 0, 0)),
+            (HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, 2, 2, 0)),
+            (HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(2, 0, 0, 2)),
+            (HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, 2, 2))
+        };
+
+        foreach ((HorizontalAlignment x, VerticalAlignment y, Thickness sides) in corners)
+            yield return new Border
+            {
+                Width = 16,
+                Height = 16,
+                HorizontalAlignment = x,
+                VerticalAlignment = y,
+                Margin = new Thickness(-6),
+                BorderThickness = sides,
+                BorderBrush = tint,
+                IsHitTestVisible = false
+            };
+    }
+
     // ---- switching one on and off ----
 
-    private void KitSwitched(AutoKitInfo kit, CheckBox box)
+    private void KitSwitched(AutoKitInfo kit, ToggleSwitch box)
     {
         if (box.IsChecked != true)
         {

@@ -318,7 +318,11 @@
             </Grid>
 
             <!-- One page visible at a time. Every page shares the header above. -->
-            <ScrollViewer Grid.Row="1">
+            <!-- Horizontal scrolling off, so a page is laid out to the width
+                 there is rather than overflowing past the right edge. Without
+                 this the kit tiles never wrap: they are measured against an
+                 unbounded width, so the third one is simply cut off. -->
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                 <Panel>
 
                     <!-- Clicker -->
@@ -1383,7 +1387,10 @@
                             </StackPanel>
                         </Border>
 
-                        <StackPanel Name="KitMacroList"/>
+                        <!-- Three across, dividing the width between them, rather than fixed-width
+                             tiles that wrap: a fixed width either leaves a column of dead
+                             space or spills, depending on the window. -->
+                        <UniformGrid Name="KitMacroList" Columns="3"/>
 
                         <Border Classes="card">
                             <StackPanel>
@@ -1804,35 +1811,78 @@
                                                        HorizontalAlignment="Center" FontSize="11"
                                                        FontWeight="Bold" Foreground="{DynamicResource Accent}"/>
 
-                                            <!-- Two identical layers, one fading into the other, so
-                                                 the reel dissolves from kit to kit rather than
-                                                 flashing between them. -->
-                                            <Grid Name="ReelStack" Height="140" Margin="0,10,0,0"
-                                                  IsVisible="False">
-                                                <StackPanel Name="ReelLayerA">
-                                                    <Border Width="92" Height="92" CornerRadius="8"
-                                                            ClipToBounds="True" HorizontalAlignment="Center"
-                                                            Background="{DynamicResource Panel2}">
-                                                        <Image Name="ReelImageA" Stretch="UniformToFill"/>
-                                                    </Border>
-                                                    <TextBlock Name="ReelNameA" HorizontalAlignment="Center"
-                                                               Margin="0,8,0,0" FontSize="26" FontWeight="Bold"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{DynamicResource TextBright}"/>
-                                                </StackPanel>
+                                            <!-- One reel, or two side by side for a fusion. Each is
+                                                 two identical layers, one fading into the other, so
+                                                 it dissolves from kit to kit rather than flashing
+                                                 between them. The second is hidden until a fusion
+                                                 is rolled. -->
+                                            <StackPanel Name="ReelRow" Orientation="Horizontal"
+                                                        HorizontalAlignment="Center" Spacing="22"
+                                                        Margin="0,10,0,0">
 
-                                                <StackPanel Name="ReelLayerB" Opacity="0">
-                                                    <Border Width="92" Height="92" CornerRadius="8"
-                                                            ClipToBounds="True" HorizontalAlignment="Center"
-                                                            Background="{DynamicResource Panel2}">
-                                                        <Image Name="ReelImageB" Stretch="UniformToFill"/>
-                                                    </Border>
-                                                    <TextBlock Name="ReelNameB" HorizontalAlignment="Center"
-                                                               Margin="0,8,0,0" FontSize="26" FontWeight="Bold"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{DynamicResource TextBright}"/>
-                                                </StackPanel>
-                                            </Grid>
+                                                <Grid Name="ReelStack" Height="140" IsVisible="False">
+                                                    <StackPanel Name="ReelLayerA">
+                                                        <Border Width="92" Height="92" CornerRadius="8"
+                                                                ClipToBounds="True" HorizontalAlignment="Center"
+                                                                Background="{DynamicResource Panel2}">
+                                                            <Image Name="ReelImageA" Stretch="UniformToFill"/>
+                                                        </Border>
+                                                        <TextBlock Name="ReelNameA" HorizontalAlignment="Center"
+                                                                   Margin="0,8,0,0" FontSize="26" FontWeight="Bold"
+                                                                   MaxWidth="260"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextBright}"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Name="ReelLayerB" Opacity="0">
+                                                        <Border Width="92" Height="92" CornerRadius="8"
+                                                                ClipToBounds="True" HorizontalAlignment="Center"
+                                                                Background="{DynamicResource Panel2}">
+                                                            <Image Name="ReelImageB" Stretch="UniformToFill"/>
+                                                        </Border>
+                                                        <TextBlock Name="ReelNameB" HorizontalAlignment="Center"
+                                                                   Margin="0,8,0,0" FontSize="26" FontWeight="Bold"
+                                                                   MaxWidth="260"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextBright}"/>
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <!-- The plus between them, so two kits read as one
+                                                     fusion rather than as two separate rolls. -->
+                                                <TextBlock Name="ReelPlus" Text="+" IsVisible="False"
+                                                           VerticalAlignment="Center" Margin="0,0,0,26"
+                                                           FontSize="30" FontWeight="Bold"
+                                                           Foreground="{DynamicResource Accent}"/>
+
+                                                <Grid Name="ReelStack2" Height="140" IsVisible="False">
+                                                    <StackPanel Name="ReelLayerA2">
+                                                        <Border Width="92" Height="92" CornerRadius="8"
+                                                                ClipToBounds="True" HorizontalAlignment="Center"
+                                                                Background="{DynamicResource Panel2}">
+                                                            <Image Name="ReelImageA2" Stretch="UniformToFill"/>
+                                                        </Border>
+                                                        <TextBlock Name="ReelNameA2" HorizontalAlignment="Center"
+                                                                   Margin="0,8,0,0" FontSize="26" FontWeight="Bold"
+                                                                   MaxWidth="260"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextBright}"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Name="ReelLayerB2" Opacity="0">
+                                                        <Border Width="92" Height="92" CornerRadius="8"
+                                                                ClipToBounds="True" HorizontalAlignment="Center"
+                                                                Background="{DynamicResource Panel2}">
+                                                            <Image Name="ReelImageB2" Stretch="UniformToFill"/>
+                                                        </Border>
+                                                        <TextBlock Name="ReelNameB2" HorizontalAlignment="Center"
+                                                                   Margin="0,8,0,0" FontSize="26" FontWeight="Bold"
+                                                                   MaxWidth="260"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextBright}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
 
                                             <!-- The states with no kit behind them: READY, ALL DONE,
                                                  GET STARTED. -->
