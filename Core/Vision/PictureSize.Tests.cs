@@ -93,7 +93,12 @@ public class PictureSizeTests
         Volatile.Write(ref game, without);
         Volatile.Write(ref key, false);
 
-        Assert.True(studied.Wait(8000));
+        // Generous rather than tight. The claim is that one glimpse teaches it
+        // the size, not that it manages that inside eight seconds: the search
+        // goes through every size and takes about 2.6s on a desktop, which a
+        // shared two-core CI runner does not match. Still bounded, so a search
+        // that never learns anything fails this.
+        Assert.True(studied.Wait(60_000), "it never learned the size");
         Assert.InRange(finder.Size, size * 0.97, size * 1.03);
     }
 
@@ -211,7 +216,7 @@ public class PictureSizeTests
         using var watcher = new AutoKitWatcher(_ => game, (_, down) => { if (down) pressed.Set(); },
             size: new SizeFinder(1, () => 1.75, AutoKitWatcher.SizeStep));
         watcher.Watch("Hannah", picture, 'F');
-        Assert.True(pressed.Wait(5000));
+        Assert.True(pressed.Wait(30_000), "the prompt was never pressed");
     }
 
     /// <summary>Going through every size takes seconds, and a finisher that came up meanwhile was pressed for that much late.</summary>

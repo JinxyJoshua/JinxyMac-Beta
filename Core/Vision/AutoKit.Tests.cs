@@ -231,7 +231,7 @@ public class AutoKitTests
         lock (keys) Assert.Empty(keys);
 
         Volatile.Write(ref now, WithPrompt(Scene(6), 260, 170));
-        Assert.True(pressed.Wait(3000));
+        Assert.True(pressed.Wait(30_000), "the prompt was never pressed");
 
         watcher.Dispose();
         lock (keys) Assert.Equal(new[] { ((int)'F', true), ((int)'F', false) }, keys);
@@ -292,7 +292,7 @@ public class AutoKitTests
             (_, down) => { if (down && !pressed.IsSet) { pressedAt = Environment.TickCount64; pressed.Set(); } });
         watcher.Watch("Hannah", Taught(), 'F');
 
-        Assert.True(pressed.Wait(8000));
+        Assert.True(pressed.Wait(60_000), "the prompt was never pressed");
         Assert.InRange(pressedAt - hiccupEnded, 0, 1500);
     }
 
