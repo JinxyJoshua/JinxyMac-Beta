@@ -555,7 +555,32 @@ public partial class MainWindow
     private static bool KeyHeld(int code) =>
         OperatingSystem.IsMacOS() && MacHotkeyWatcher.IsDown(code);
 
-    private static bool RobloxInFront() => GameWindow.IsFront(MacCapture.Windows());
+    private static bool _robloxFront;
+    private static DateTime _frontCheckedAt = DateTime.MinValue;
+
+    private static readonly TimeSpan FrontCheckEvery = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>
+    /// Whether Roblox is the window in front, asked no more often than it is
+    /// worth asking.
+    /// </summary>
+    /// <remarks>
+    /// Every caller of this used to walk the whole window list, and between the
+    /// card refresh and the presser threads that was several full scans a
+    /// second — each one allocating and reading a string per window on screen.
+    /// Which window is in front does not change faster than this.
+    /// </remarks>
+    private static bool RobloxInFront()
+    {
+        DateTime now = DateTime.UtcNow;
+
+        if (now - _frontCheckedAt < FrontCheckEvery) return _robloxFront;
+
+        _robloxFront = GameWindow.IsFront(MacCapture.Windows());
+        _frontCheckedAt = now;
+
+        return _robloxFront;
+    }
 
     // ---- keeping the page in step ----
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text;
 using JinxyMac.Core;
 
 namespace JinxyMac.Engine;
@@ -61,9 +62,11 @@ public static class MacCapture
                 found.Add(new WindowRecord(owner, number, layer, x, y, width, height));
             }
         }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        catch (Exception)
         {
-            // Not a Mac, or a Mac that does not have these. Nothing to list.
+            // Whatever went wrong, nothing is listed. The caller reads that as
+            // the game not being there, which is the safe answer: a kit that
+            // does not fire is far better than one that takes the app down.
         }
         finally
         {
@@ -125,7 +128,7 @@ public static class MacCapture
 
             return (pixels, width, height, game.Width);
         }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        catch (Exception)
         {
             return null;
         }
@@ -187,12 +190,24 @@ public static class MacCapture
         long length = CFStringGetLength(value);
         if (length <= 0) return "";
 
+        // Four bytes a character is the most UTF-8 needs, plus the terminator.
         var buffer = new byte[length * 4 + 1];
 
-        return CFStringGetCString(value, buffer, buffer.Length, Utf8)
-            ? Marshal.PtrToStringUTF8(
-                Marshal.UnsafeAddrOfPinnedArrayElement(buffer, 0)) ?? ""
-            : "";
+        if (!CFStringGetCString(value, buffer, buffer.Length, Utf8)) return "";
+
+        // Decoded from the managed array itself rather than from its address.
+        //
+        // This used to take the address with UnsafeAddrOfPinnedArrayElement and
+        // read it as a C string — on an array that was never pinned. The
+        // collector is free to move it between the call returning and the read,
+        // and dereferencing the old address is a segmentation fault, which ends
+        // the process outright: there is no managed exception, so the catch
+        // around the look cannot help. It ran for every window in the list on
+        // every poll, which is why switching a button kit on quit the app
+        // within a second or two rather than failing.
+        int end = Array.IndexOf(buffer, (byte)0);
+
+        return Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end);
     }
 
     // ---- the calls themselves ----
