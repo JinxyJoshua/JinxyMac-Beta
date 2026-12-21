@@ -34,6 +34,17 @@
     <Compile Include="../Core/NavLayout.cs" />
     <Compile Include="../Core/NavLayout.Tests.cs" />
     <Compile Include="../Core/FlagAccess.cs" />
+    <Compile Include="../Core/Vision/PictureSize.cs" />
+    <Compile Include="../Core/Vision/PictureSize.Tests.cs" />
+    <Compile Include="../Core/Vision/AutoKit.cs" />
+    <Compile Include="../Core/Vision/AutoKit.Tests.cs" />
+    <Compile Include="../Core/Vision/AbilityButton.cs" />
+    <Compile Include="../Core/Vision/AbilityButton.Tests.cs" />
+    <Compile Include="../Core/Vision/KeyLetters.cs" />
+    <Compile Include="../Core/Vision/GamePicture.cs" />
+    <Compile Include="TestPicture.cs" />
+    <Compile Include="../Core/Vision/CannonBreaker.cs" />
+    <Compile Include="../Core/Vision/CannonBreaker.Tests.cs" />
     <Compile Include="../Core/FlagSettings.cs" />
     <Compile Include="../Core/FlagSettings.Tests.cs" />
     <Compile Include="../Core/RobloxFrameRate.cs" />
@@ -150,6 +161,7 @@
     <!-- The WebP-under-a-wrong-extension fixture that caught the original
          WPF decode bug; kept as evidence the same fixture still decodes
          correctly under Avalonia/Skia. -->
+    <None Include="../Assets/Prompts/hannah.png" CopyToOutputDirectory="PreserveNewest" Link="fixtures\prompt-hannah.png" />
     <None Include="fixtures\**" CopyToOutputDirectory="PreserveNewest"
           Link="fixtures\%(Filename)%(Extension)" />
     <!-- One real shipped kit picture, referenced from Assets/Kits rather than
