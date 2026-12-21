@@ -79,7 +79,15 @@ public class PictureSizeTests
     [InlineData(1.66)]
     public void PressingTheKeyYourselfTeachesItTheSizeFromOneGlimpse(double size)
     {
-        GrayImage with = WithPrompt(Scene(9), 300, 200, size), without = Scene(9), game = with;
+        // A smaller scene than the other tests use. The search goes outward from
+        // 1.0 in 4% steps, so a size like 1.66 sits about twenty-six sizes deep
+        // and each one costs a resize of the whole picture — on a two-core
+        // runner that ran past a minute. What this test is about is that one
+        // glimpse is enough, which does not depend on how big the scene is, so
+        // the scene shrinks and the claim stays.
+        GrayImage with = WithPrompt(Scene(9, 640, 400), 200, 140, size);
+        GrayImage without = Scene(9, 640, 400);
+        GrayImage game = with;
         bool key = false;
         var finder = new SizeFinder(1, () => 1, AutoKitWatcher.SizeStep);   // sure of the wrong one
         using var studied = new ManualResetEventSlim();
