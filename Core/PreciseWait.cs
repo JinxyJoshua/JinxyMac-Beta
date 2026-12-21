@@ -144,7 +144,26 @@ public static class PreciseWait
         public uint Denom;
     }
 
-    private const string System = "/usr/lib/libSystem.dylib";
+    /// <summary>
+    /// Whether the accurate path is actually available on this machine.
+    /// </summary>
+    /// <remarks>
+    /// Exposed because every way this can fail — a missing library, a renamed
+    /// entry point, a timebase that reads as zero — degrades silently to the
+    /// sleep fallback, and the only symptom is clicks arriving late. That is
+    /// indistinguishable from an overloaded machine, which is how it first went
+    /// unnoticed. A test asserts this is true on macOS, so a broken import says
+    /// so in one line instead of turning up as a timing failure.
+    /// </remarks>
+    public static bool HighResolutionAvailable => !OperatingSystem.IsMacOS() || MachTicksPerMs > 0;
+
+    /// <summary>Mach ticks in a millisecond, or 0 where there are none. For tests.</summary>
+    public static double TicksPerMillisecond => MachTicksPerMs;
+
+    // "libc" rather than an absolute path: on macOS the system libraries live in
+    // the dyld shared cache rather than on disk as files, and this is the name
+    // .NET maps to libSystem for exactly these calls.
+    private const string System = "libc";
 
     [DllImport(System)]
     private static extern ulong mach_absolute_time();

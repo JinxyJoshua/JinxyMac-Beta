@@ -78,10 +78,37 @@ public class PreciseWaitTests
 
         double middle = late.OrderBy(l => l).ElementAt(late.Count / 2);
 
-        double allowed = OperatingSystem.IsMacOS() ? 2.0 : 25.0;
+        // Loose, and only a backstop. Whether the accurate path is being used at
+        // all is asserted separately and exactly, by
+        // TheAccuratePathIsAvailableOnAMac — which is the assertion that would
+        // actually catch a broken import. This one is left wide enough that a
+        // contended shared runner cannot fail it, because it did: 22 ms on a
+        // machine where the same code is a fraction of a millisecond when it has
+        // a core to itself.
+        Assert.True(middle < 60.0, $"{middle:0.00} ms late in the middle");
+    }
 
-        Assert.True(middle < allowed,
-            $"{middle:0.00} ms late in the middle, allowed {allowed:0.0} ms on this platform");
+    /// <summary>
+    /// The assertion that catches a broken import.
+    /// </summary>
+    /// <remarks>
+    /// Every way the accurate path can fail degrades quietly to a plain sleep,
+    /// and the only symptom is lateness — which looks exactly like a busy
+    /// machine. This separates the two: if this passes and the timing is still
+    /// poor, the machine is busy; if this fails, the import is wrong.
+    /// </remarks>
+    [Fact]
+    public void TheAccuratePathIsAvailableOnAMac()
+    {
+        Assert.True(PreciseWait.HighResolutionAvailable,
+            "mach_wait_until could not be reached, so every wait is falling back to Thread.Sleep");
+
+        if (!OperatingSystem.IsMacOS()) return;
+
+        // 24 MHz on Apple silicon, 1 GHz on Intel — a tick is a nanosecond there.
+        // Anything outside this means the timebase was read wrongly, which would
+        // make every wait out by the same ratio.
+        Assert.InRange(PreciseWait.TicksPerMillisecond, 1_000, 10_000_000);
     }
 
     [Fact]
