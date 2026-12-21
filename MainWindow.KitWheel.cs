@@ -45,6 +45,9 @@ public partial class MainWindow
     private readonly List<string> _kitRolled = new();
     private bool _kitRolling;
 
+    /// <summary>Roll two kits to be played together rather than one.</summary>
+    private bool _kitFusion;
+
     /// <summary>The single random source every roll and every reel uses.</summary>
     /// <remarks>
     /// <see cref="KitWheel"/> deliberately owns no <see cref="Random"/> of its
@@ -115,6 +118,23 @@ public partial class MainWindow
     private void WireKitWheel()
     {
         RollButton.Click += (_, _) => RollKit();
+
+        foreach (RadioButton choice in KitFusionPanel.Children.OfType<RadioButton>())
+        {
+            choice.IsCheckedChanged += (sender, _) =>
+            {
+                if (sender is not RadioButton { IsChecked: true, Tag: string tag }) return;
+
+                bool fusion = tag == "two";
+                if (_loading || fusion == _kitFusion) return;
+
+                _kitFusion = fusion;
+                _settings.KitFusion = fusion;
+                _settings.Save();
+
+                RollButton.Content = fusion ? "Roll two kits" : "Roll kit";
+            };
+        }
         ResetRunButton.Click += (_, _) => ResetKitRun();
 
         SaveWheelButton.Click += (_, _) => SaveCurrentWheel();
@@ -840,12 +860,27 @@ public partial class MainWindow
         RefreshKitWheel();
     }
 
+    /// <summary>Puts the remembered fusion choice back.</summary>
+    private void LoadKitFusion(AppSettings s)
+    {
+        _kitFusion = s.KitFusion;
+
+        foreach (RadioButton choice in KitFusionPanel.Children.OfType<RadioButton>())
+            choice.IsChecked = (choice.Tag as string == "two") == _kitFusion;
+
+        RollButton.Content = _kitFusion ? "Roll two kits" : "Roll kit";
+    }
+
     private void RollKit()
     {
         if (_kitRolling) return;
 
-        string? winner = KitWheel.Roll(_kitRoster.Selected, _kitRolled, _kitRandom.Next);
-        if (winner == null) return;
+        List<string> winners = KitWheel.RollTogether(
+            _kitRoster.Selected, _kitRolled, _kitFusion, _kitRandom.Next);
+
+        if (winners.Count == 0) return;
+
+        string winner = winners[0];
 
         // Decided before the flicker starts, so the names going past are
         // decoration and cannot change the outcome.
@@ -884,7 +919,7 @@ public partial class MainWindow
                 // finishes normally never leaks its timer.
                 _kitRollTicker = null;
 
-                Settle(winner);
+                Settle(winners);
                 return;
             }
 
@@ -964,9 +999,17 @@ public partial class MainWindow
     }
 
     /// <summary>Lands on the rolled kit and marks it played.</summary>
-    private void Settle(string winner)
+    private void Settle(List<string> winners)
     {
-        _kitRolled.Add(winner);
+        string winner = winners[0];
+
+        // Only the ones not already played. A fusion on an odd wheel pairs the
+        // last kit with one already behind you, and counting that twice would
+        // finish the run a kit early.
+        foreach (string kit in winners)
+            if (!_kitRolled.Contains(kit))
+                _kitRolled.Add(kit);
+
         _kitRolling = false;
 
         // Refreshed first, then the result written over it: the refresh
@@ -976,16 +1019,21 @@ public partial class MainWindow
 
         SetReelKit(winner);
 
+        bool fused = winners.Count > 1;
+        string headline = fused ? $"{winner}  +  {winners[1]}" : winner;
+
         if (!KitWheel.IsComplete(_kitRoster.Selected, _kitRolled))
         {
-            RollBadgeText.Text = "KIT LOCKED IN";
-            RollHeadlineText.Text = winner;
-            RollSubText.Text = "Play this one, then roll again";
+            RollBadgeText.Text = fused ? "FUSION LOCKED IN" : "KIT LOCKED IN";
+            RollHeadlineText.Text = headline;
+            RollSubText.Text = fused
+                ? "Play these two together, then roll again"
+                : "Play this one, then roll again";
         }
         else
         {
             RollBadgeText.Text = "RUN COMPLETE";
-            RollHeadlineText.Text = winner;
+            RollHeadlineText.Text = headline;
             RollSubText.Text = "That was the last one — run complete";
         }
     }

@@ -190,6 +190,9 @@ public sealed class AppSettings
     /// <summary>Crosshairs the user built or imported, shown after the ready-made ones.</summary>
     public List<CustomCrosshair> CustomCrosshairs { get; set; } = new();
 
+    /// <summary>Roll two kits to play together rather than one.</summary>
+    public bool KitFusion { get; set; }
+
     /// <summary>Flag names written here by importing somebody's preset.</summary>
     /// <remarks>
     /// Recorded because they are in no fixed list in the app, so Restore would

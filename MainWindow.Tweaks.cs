@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Controls;
 using JinxyMac.Core;
 
@@ -27,6 +28,17 @@ public partial class MainWindow
 {
     private readonly RobloxFastFlags _flags = new();
 
+    /// <summary>
+    /// Roblox's own frame-rate ceiling, which is a different file and a
+    /// different mechanism from the flags.
+    /// </summary>
+    /// <remarks>
+    /// Outside <c>Roblox.app</c>, so unlike everything else on this page it
+    /// needs no App Management permission — and read by the client rather than
+    /// filtered by it, so unlike the old FastFlag it does something.
+    /// </remarks>
+    private readonly RobloxFrameRate _frames = new();
+
     private void WireTweaks()
     {
         FpsBoostButton.Click += (_, _) =>
@@ -52,6 +64,23 @@ public partial class MainWindow
 
         ClearDeadFlagsButton.Click += (_, _) =>
             ReportTweaks(_flags.ClearDeadFlags(), "The old frame-rate entry has been taken out.");
+
+        foreach (RadioButton choice in FrameRatePanel.Children.OfType<RadioButton>())
+        {
+            choice.IsCheckedChanged += (sender, _) =>
+            {
+                if (_loading) return;
+                if (sender is not RadioButton { IsChecked: true, Tag: string tag }) return;
+                if (!int.TryParse(tag, out int fps)) return;
+                if (fps == _frames.Current()) return;
+
+                ReportFrameRate(_frames.Set(fps),
+                    $"Frame rate set to {RobloxFrameRate.Label(fps)}.");
+            };
+        }
+
+        RestoreFrameRateButton.Click += (_, _) =>
+            ReportFrameRate(_frames.Restore(), "Roblox's own frame rate is back.");
 
         FlagAccessSettingsButton.Click += (_, _) =>
             Open("x-apple.systempreferences:com.apple.preference.security?Privacy_AppManagement");
@@ -91,9 +120,76 @@ public partial class MainWindow
     private bool GraySkyOn() =>
         _flags.Read().TryGetValue(RobloxFastFlags.SkyGrayFlag, out string? v) && v == "True";
 
+    /// <summary>
+    /// Puts the frame-rate card in step with Roblox's own settings file.
+    /// </summary>
+    /// <remarks>
+    /// Separate from the flags entirely: a different file, a different
+    /// permission, and it works where the flag did not. So it keeps working even
+    /// when the rest of the page is blocked, and refreshes on its own.
+    /// </remarks>
+    private void RefreshFrameRate()
+    {
+        int? current = _frames.Current();
+
+        FrameRatePanel.IsEnabled = _frames.RobloxFound && !RobloxFrameRate.RobloxRunning();
+        RestoreFrameRateButton.IsEnabled = _frames.Applied();
+
+        _loading = true;
+        try
+        {
+            foreach (RadioButton choice in FrameRatePanel.Children.OfType<RadioButton>())
+                choice.IsChecked = choice.Tag is string tag
+                                   && int.TryParse(tag, out int fps)
+                                   && fps == current;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        if (!_frames.RobloxFound)
+        {
+            FrameRateStatus.Text = "No Roblox settings file yet. Launch Roblox once and come back.";
+        }
+        else if (RobloxFrameRate.RobloxRunning())
+        {
+            // The client holds these in memory and writes them out when it
+            // quits, so a change made now is overwritten the moment the player
+            // closes the game — which looks exactly like it not working.
+            FrameRateStatus.Text = "Quit Roblox first. It writes this file when it closes, "
+                                   + "so a change made now would be undone.";
+        }
+        else
+        {
+            FrameRateStatus.Text = current is { } fps
+                ? $"Roblox is set to {RobloxFrameRate.Label(fps)}."
+                : "Roblox has not written a frame rate yet. Open its graphics settings once.";
+        }
+    }
+
+    private void ReportFrameRate(bool worked, string done)
+    {
+        if (!worked)
+        {
+            FrameRateStatus.Text =
+                _frames.LastFailure?.Explain ?? "Could not write Roblox's frame rate.";
+
+            RefreshFrameRate();
+            return;
+        }
+
+        RefreshFrameRate();
+        FrameRateStatus.Text = done + " It applies next time Roblox starts.";
+    }
+
     /// <summary>Puts the page in step with what is actually in Roblox's file.</summary>
     private void RefreshTweaks()
     {
+        // First, and whatever happens below: this one is a different file with a
+        // different permission, and it still works when the flags are blocked.
+        RefreshFrameRate();
+
         // Asked before anything is offered, by actually attempting a write.
         // macOS blocks changes to another app's bundle unless it has been given
         // App Management, and Roblox's settings live inside Roblox — so on a

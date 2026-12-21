@@ -1261,6 +1261,7 @@ public partial class MainWindow : Window
         LoadCrosshair(_settings);
         LoadAimTrainer(_settings);
         LoadScoreboard(_settings);
+        LoadKitFusion(_settings);
 
         // Last of the loading, because it moves the sidebar buttons about and
         // may tick a different one: everything those handlers reach has to be

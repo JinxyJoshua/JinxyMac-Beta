@@ -1048,10 +1048,10 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- "Less to draw" is the hero because it is the half of
-                             this page that works. The frame-rate target that used
-                             to sit above it did not - see the card below. -->
-                        <Border Classes="hero">
+                        <!-- Was the hero while the frame rate did not work. The
+                             frame-rate card above now does, so it leads and this
+                             is an ordinary card again - one hero to a page. -->
+                        <Border Classes="card">
                             <StackPanel>
                                 <TextBlock Text="Less to draw" Classes="label"/>
                                 <TextBlock Classes="hint" TextWrapping="Wrap" HorizontalAlignment="Left" MaxWidth="620"
@@ -1067,13 +1067,49 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- The frame rate, by the route that works: Roblox's own
+                             settings file, outside the app bundle. See
+                             Core/RobloxFrameRate.cs. -->
+                        <Border Classes="hero">
+                            <StackPanel>
+                                <DockPanel LastChildFill="False">
+                                    <Button Name="RestoreFrameRateButton" DockPanel.Dock="Right"
+                                            Content="Put back" Height="34" MinWidth="96"
+                                            Padding="14,0" VerticalAlignment="Center" IsEnabled="False"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Frame rate" Classes="label"/>
+                                        <TextBlock Name="FrameRateStatus" Classes="hint"
+                                                   Text="Reading Roblox's settings..."/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <WrapPanel Name="FrameRatePanel" Margin="0,14,0,0">
+                                    <RadioButton Classes="segment" GroupName="FrameRate"
+                                                 Tag="60" Content="60"/>
+                                    <RadioButton Classes="segment" GroupName="FrameRate"
+                                                 Tag="120" Content="120"/>
+                                    <RadioButton Classes="segment" GroupName="FrameRate"
+                                                 Tag="144" Content="144"/>
+                                    <RadioButton Classes="segment" GroupName="FrameRate"
+                                                 Tag="240" Content="240"/>
+                                    <RadioButton Classes="segment" GroupName="FrameRate"
+                                                 Tag="9999" Content="Unlimited"/>
+                                </WrapPanel>
+
+                                <TextBlock Classes="hint" Margin="0,12,0,0" TextWrapping="Wrap"
+                                           HorizontalAlignment="Left" MaxWidth="620"
+                                           Text="This is the same setting as Roblox's own Maximum Frame Rate menu, so it is read rather than ignored - unlike the FastFlag version below, which Roblox stopped honouring in September 2025. Quit Roblox before changing it: the client writes this file when it closes."/>
+                                <TextBlock Classes="hint" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           HorizontalAlignment="Left" MaxWidth="620"
+                                           Text="Your screen still shows its own refresh rate, so on a 60Hz Mac you will see 60. The extra frames go into the game feeling more responsive rather than into what you can see. Roblox steps its physics 240 times a second, so a game can behave oddly above that."/>
+                            </StackPanel>
+                        </Border>
+
                         <Border Classes="card">
                             <StackPanel>
-                                <TextBlock Text="Why there is no frame-rate setting" Classes="label"/>
+                                <TextBlock Text="The frame-rate FastFlag, which does not work" Classes="label"/>
                                 <TextBlock Classes="hint" TextWrapping="Wrap" HorizontalAlignment="Left" MaxWidth="620"
-                                           Text="Version 1.2.8 had one, and it did not work. In September 2025 Roblox limited local settings to an approved list, and the frame-rate target is not on it - the client reads the file, ignores that entry and says nothing about it. There was nothing to notice, which is why it shipped."/>
-                                <TextBlock Classes="hint" Margin="0,8,0,0" TextWrapping="Wrap" HorizontalAlignment="Left" MaxWidth="620"
-                                           Text="On a Mac the client also follows your display's refresh rate, so on a 60Hz screen 60 frames is the ceiling whatever any setting claims. Offering the choice again would be pretending otherwise. If Roblox ever approves the setting, it comes back."/>
+                                           Text="Version 1.2.8 set the frame rate through a FastFlag, and it never did anything. In September 2025 Roblox limited local settings to an approved list, and that one is not on it - the client reads the file, ignores the entry and says nothing about it. There was nothing to notice, which is why it shipped. The card above uses Roblox's own setting instead, which is a different file and does work."/>
 
                                 <!-- Only shown to the people who have the inert entry sitting
                                      in their file from 1.2.8. -->
@@ -1764,8 +1800,18 @@
                                     </Grid>
                                 </Border>
 
-                                <Button Name="RollButton" Content="ROLL KIT" Classes="accent"
-                                        Height="46" Margin="0,16,0,0" FontSize="15" FontWeight="Bold"
+                                <!-- Fusion: roll two kits to play together. See
+                                     KitWheel.RollTogether. -->
+                                <WrapPanel Name="KitFusionPanel" Margin="0,16,0,0"
+                                           HorizontalAlignment="Center">
+                                    <RadioButton Classes="segment" GroupName="KitFusion"
+                                                 Tag="one" Content="1 kit" IsChecked="True"/>
+                                    <RadioButton Classes="segment" GroupName="KitFusion"
+                                                 Tag="two" Content="2 kits (fusion)"/>
+                                </WrapPanel>
+
+                                <Button Name="RollButton" Content="Roll kit" Classes="accent"
+                                        Height="46" Margin="0,12,0,0" FontSize="15" FontWeight="Bold"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
 
                                 <DockPanel LastChildFill="False" Margin="0,18,0,0">
