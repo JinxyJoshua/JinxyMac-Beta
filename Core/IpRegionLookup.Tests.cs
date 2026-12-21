@@ -57,11 +57,11 @@ public class IpRegionLookupTests
         var stub = new Stub(Success);
         var lookup = new IpRegionLookup(new HttpClient(stub));
 
-        ServerRegion? region = await lookup.LookupAsync("128.116.48.33");
+        ServerRegion? region = await lookup.LookupAsync("203.0.113.7");
 
         Assert.NotNull(region);
         Assert.Equal("Ashburn", region!.City);
-        Assert.Equal("128.116.48.33", region.Ip);
+        Assert.Equal("203.0.113.7", region.Ip);
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ public class IpRegionLookupTests
         var lookup = new IpRegionLookup(new HttpClient(stub));
 
         for (int i = 0; i < 5; i++)
-            Assert.NotNull(await lookup.LookupAsync("128.116.48.33"));
+            Assert.NotNull(await lookup.LookupAsync("203.0.113.7"));
 
         Assert.Equal(1, stub.Calls);
     }
@@ -87,12 +87,12 @@ public class IpRegionLookupTests
         var stub = new Stub(Success);
         var lookup = new IpRegionLookup(new HttpClient(stub));
 
-        await lookup.LookupAsync("128.116.48.33");
+        await lookup.LookupAsync("203.0.113.7");
         await lookup.LookupAsync("51.81.46.12");
 
         Assert.Equal(2, stub.Calls);
         Assert.Equal(
-            new[] { "128.116.48.33", "51.81.46.12" },
+            new[] { "203.0.113.7", "51.81.46.12" },
             stub.Asked);
     }
 
@@ -156,6 +156,26 @@ public class IpRegionLookupTests
 
         Assert.Null(await lookup.LookupAsync(ip));
         Assert.Equal(0, stub.Calls);
+    }
+
+    /// <summary>
+    /// Roblox's own addresses are answered from the table and never sent, which
+    /// is both most of the servers anybody joins and the set the lookup service
+    /// gets wrong.
+    /// </summary>
+    [Fact]
+    public async Task ARobloxServerIsAnsweredWithoutAskingAnybody()
+    {
+        var stub = new Stub(Success);
+        var lookup = new IpRegionLookup(new HttpClient(stub));
+
+        ServerRegion? region = await lookup.LookupAsync("128.116.48.33");
+
+        Assert.Equal(0, stub.Calls);
+        Assert.NotNull(region);
+
+        // Chicago, not the Los Angeles the lookup would have answered.
+        Assert.Equal("Chicago", region!.City);
     }
 
     /// <summary>The network in place of the network.</summary>

@@ -123,14 +123,13 @@ public class NavLayoutTests
     }
 
     /// <summary>
-    /// A hand-edited file that hides every page would otherwise leave an app
-    /// with no navigation at all — and no way to undo it from inside, since the
-    /// editor is itself on a page.
+    /// A hand-edited file that hides every page still leaves Settings, which is
+    /// where they are brought back from.
     /// </summary>
     [Fact]
-    public void HidingEveryPageShowsThemAllInstead()
+    public void HidingEveryPageStillLeavesSettings()
     {
-        Assert.Equal(Ids(), NavLayout.Visible(Ids(), Ids()));
+        Assert.Equal(new[] { NavLayout.AlwaysShown }, NavLayout.Visible(Ids(), Ids()));
     }
 
     [Fact]
@@ -139,27 +138,74 @@ public class NavLayoutTests
         Assert.Equal(Ids(), NavLayout.Visible(Ids(), new[] { "NavLongGone" }));
     }
 
-    /// <summary>What the editor uses to refuse to hide the last one.</summary>
+    /// <summary>What the editor uses to decide which switch to disable.</summary>
     [Fact]
-    public void TheLastShownPageIsReportedAsSuch()
+    public void OnlySettingsIsPinned()
     {
-        Assert.False(NavLayout.IsLastShown(Ids(), null, "NavClicker"));
+        Assert.True(NavLayout.IsPinned(NavLayout.AlwaysShown));
 
-        var allButOne = new[] { "NavPresets", "NavTheme", "NavSettings" };
+        foreach (string id in Ids())
+            if (id != NavLayout.AlwaysShown)
+                Assert.False(NavLayout.IsPinned(id));
+    }
 
-        Assert.True(NavLayout.IsLastShown(Ids(), allButOne, "NavClicker"));
+    // ---- Settings can never be hidden ----
+
+    /// <summary>
+    /// The one move that cannot be undone from inside the app, because the
+    /// editor itself is on that page.
+    /// </summary>
+    [Fact]
+    public void SettingsCanNeverBeHidden()
+    {
+        Assert.True(NavLayout.IsPinned(NavLayout.AlwaysShown));
+        Assert.Contains(NavLayout.AlwaysShown, NavLayout.Visible(Ids(), Ids()));
     }
 
     /// <summary>
-    /// An already-hidden page is not the last one showing, so unhiding it is
-    /// never blocked.
+    /// And a hand-edited file that hides it anyway is overruled, rather than
+    /// leaving somebody with an app they cannot put back.
     /// </summary>
     [Fact]
-    public void AnAlreadyHiddenPageIsNotTheLastShown()
+    public void AStoredFileThatHidesSettingsIsOverruled()
     {
-        var allButOne = new[] { "NavPresets", "NavTheme", "NavSettings" };
+        List<string> shown = NavLayout.Visible(Ids(), new[] { NavLayout.AlwaysShown });
 
-        Assert.False(NavLayout.IsLastShown(Ids(), allButOne, "NavPresets"));
+        Assert.Contains(NavLayout.AlwaysShown, shown);
+    }
+
+    /// <summary>
+    /// The hole the old rule left: hiding everything except one ordinary page
+    /// satisfied "something is showing" while leaving no way to the editor.
+    /// </summary>
+    [Fact]
+    public void HidingEverythingExceptOneOrdinaryPageStillLeavesSettings()
+    {
+        List<string> shown = NavLayout.Visible(
+            Ids(), new[] { "NavPresets", "NavTheme", NavLayout.AlwaysShown });
+
+        Assert.Contains("NavClicker", shown);
+        Assert.Contains(NavLayout.AlwaysShown, shown);
+        Assert.Equal(2, shown.Count);
+    }
+
+    /// <summary>Settings is a page that really is in the sidebar.</summary>
+    [Fact]
+    public void ThePinnedPageIsOneThatExists()
+    {
+        Assert.Contains(NavLayout.AlwaysShown, Ids());
+    }
+
+    /// <summary>
+    /// Unhiding is never blocked: every ordinary page can be switched back on
+    /// whatever else is hidden.
+    /// </summary>
+    [Fact]
+    public void AnOrdinaryPageCanAlwaysBeSwitchedBackOn()
+    {
+        foreach (string id in Ids())
+            if (id != NavLayout.AlwaysShown)
+                Assert.False(NavLayout.IsPinned(id));
     }
 
     // ---- renaming ----

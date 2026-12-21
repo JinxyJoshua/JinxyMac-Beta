@@ -39,6 +39,21 @@ public static class NavLayout
     public const int MaxLabelLength = 22;
 
     /// <summary>
+    /// The one page that can never be hidden.
+    /// </summary>
+    /// <remarks>
+    /// Settings is where the sidebar editor lives, so hiding it is the one move
+    /// that cannot be undone from inside the app. The earlier rule — that the
+    /// last visible page cannot be hidden — was not enough: it allowed hiding
+    /// everything except, say, Clicker, which satisfies "something is showing"
+    /// while leaving no way back to the editor at all.
+    ///
+    /// <para>Taken from the Windows build, which has the same rule and the same
+    /// reason for it.</para>
+    /// </remarks>
+    public const string AlwaysShown = "NavSettings";
+
+    /// <summary>
     /// The order to show, merging a saved order with the pages that exist now.
     /// </summary>
     /// <remarks>
@@ -87,19 +102,23 @@ public static class NavLayout
 
         var hide = new HashSet<string>(hidden, StringComparer.Ordinal);
 
-        var shown = order.Where(id => !hide.Contains(id)).ToList();
+        // Settings stays whatever the stored list says, including a hand-edited
+        // one — see AlwaysShown.
+        var shown = order.Where(id => id == AlwaysShown || !hide.Contains(id)).ToList();
 
         return shown.Count == 0 ? new List<string>(order) : shown;
     }
 
-    /// <summary>Whether hiding this entry would leave nothing showing.</summary>
-    public static bool IsLastShown(
-        IReadOnlyList<string> order, IEnumerable<string>? hidden, string id)
-    {
-        var hide = new HashSet<string>(hidden ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
-
-        return order.Count(x => !hide.Contains(x)) <= 1 && !hide.Contains(id);
-    }
+    /// <summary>Whether this entry is one that may not be hidden.</summary>
+    /// <remarks>
+    /// Only Settings, now. There used to be a second rule — the last page still
+    /// showing could not be hidden either — which existed to guarantee the
+    /// sidebar never emptied. Pinning Settings guarantees that strictly better:
+    /// it leaves not just *a* page but the one with the editor on it, so the
+    /// older rule was both weaker and redundant, and both together were two ways
+    /// of saying one thing.
+    /// </remarks>
+    public static bool IsPinned(string id) => id == AlwaysShown;
 
     /// <summary>
     /// What an entry is called: the user's name for it, or the built-in one.

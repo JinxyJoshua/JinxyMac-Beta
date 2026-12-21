@@ -630,4 +630,102 @@ public class KitWheelTests
     {
         Assert.NotEmpty(KitWheel.Matching(KitWheel.StarterRoster(), "a"));
     }
+
+    // ---- fusion: two kits at once ----
+
+    [Fact]
+    public void WithoutFusionOneKitIsRolled()
+    {
+        List<string> rolled = KitWheel.RollTogether(
+            new[] { "A", "B", "C" }, Array.Empty<string>(), fusion: false, _ => 0);
+
+        Assert.Equal(new[] { "A" }, rolled);
+    }
+
+    [Fact]
+    public void FusionRollsTwo()
+    {
+        List<string> rolled = KitWheel.RollTogether(
+            new[] { "A", "B", "C" }, Array.Empty<string>(), fusion: true, _ => 0);
+
+        Assert.Equal(2, rolled.Count);
+    }
+
+    /// <summary>
+    /// A fusion of one kit with itself is not a fusion. The first pick counts as
+    /// used for the second, which is the whole of the rule.
+    /// </summary>
+    [Fact]
+    public void AFusionIsNeverTheSameKitTwice()
+    {
+        List<string> rolled = KitWheel.RollTogether(
+            new[] { "A", "B", "C" }, Array.Empty<string>(), fusion: true, _ => 0);
+
+        Assert.Equal(2, rolled.Distinct().Count());
+    }
+
+    [Fact]
+    public void FusionSkipsKitsAlreadyPlayed()
+    {
+        List<string> rolled = KitWheel.RollTogether(
+            new[] { "A", "B", "C", "D" }, new[] { "A", "B" }, fusion: true, _ => 0);
+
+        Assert.Equal(new[] { "C", "D" }, rolled);
+    }
+
+    /// <summary>
+    /// With an odd number on the wheel there is one left at the end. It is paired
+    /// with something already played rather than the run finishing on half a
+    /// fusion.
+    /// </summary>
+    [Fact]
+    public void TheLastKitOfAnOddWheelIsStillPaired()
+    {
+        List<string> rolled = KitWheel.RollTogether(
+            new[] { "A", "B", "C" }, new[] { "A", "B" }, fusion: true, _ => 0);
+
+        Assert.Equal(2, rolled.Count);
+        Assert.Equal("C", rolled[0]);
+
+        // The partner comes from the kits already played, since nothing else is
+        // left — but it is still not C twice.
+        Assert.NotEqual("C", rolled[1]);
+    }
+
+    [Fact]
+    public void AFinishedRunRollsNothing()
+    {
+        Assert.Empty(KitWheel.RollTogether(
+            new[] { "A", "B" }, new[] { "A", "B" }, fusion: true, _ => 0));
+
+        Assert.Empty(KitWheel.RollTogether(
+            Array.Empty<string>(), Array.Empty<string>(), fusion: true, _ => 0));
+    }
+
+    /// <summary>
+    /// A wheel of exactly one kit cannot be fused with anything else, and must
+    /// not loop forever trying.
+    /// </summary>
+    [Fact]
+    public void AWheelOfOneRollsThatOneTwiceAtMost()
+    {
+        List<string> rolled = KitWheel.RollTogether(
+            new[] { "A" }, Array.Empty<string>(), fusion: true, _ => 0);
+
+        Assert.Equal("A", rolled[0]);
+        Assert.InRange(rolled.Count, 1, 2);
+    }
+
+    /// <summary>A random source out of range must not end the run on a throw.</summary>
+    [Theory]
+    [InlineData(-5)]
+    [InlineData(99)]
+    public void AnOutOfRangePickIsClampedRatherThanThrown(int pick)
+    {
+        List<string> rolled = KitWheel.RollTogether(
+            new[] { "A", "B", "C" }, Array.Empty<string>(), fusion: true, _ => pick);
+
+        Assert.Equal(2, rolled.Count);
+        Assert.Equal(2, rolled.Distinct().Count());
+    }
 }

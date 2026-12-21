@@ -153,11 +153,11 @@ public partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center,
             MinWidth = 0,
 
-            // The last page showing cannot be hidden: an app with no navigation
-            // at all could not be put back from inside, since the control that
-            // would put it back is itself on a page. Disabled rather than
-            // refused on click, so the limit is visible before it is hit.
-            IsEnabled = hidden || !NavLayout.IsLastShown(order, _settings.NavHidden, id)
+            // Settings cannot be hidden: it is the page this editor is on, so
+            // hiding it is the one move that could not be undone from inside the
+            // app. Disabled rather than refused on click, so the limit is
+            // visible before it is reached.
+            IsEnabled = !NavLayout.IsPinned(id)
         };
 
         var name = new TextBox

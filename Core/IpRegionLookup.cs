@@ -47,6 +47,13 @@ public sealed class IpRegionLookup
         // location would be collecting something it has no use for.
         if (string.IsNullOrWhiteSpace(ip)) return null;
 
+        // Roblox's own range, answered from the table rather than the network.
+        // The lookup service is wrong about exactly these addresses — it places
+        // them by registration, so Chicago comes back as Los Angeles — and this
+        // is also most of the servers anybody joins, so most lookups now cost
+        // nothing and leak nothing.
+        if (RobloxRegions.Of(ip) is { } known) return known.At(ip);
+
         lock (_cache)
             if (_cache.TryGetValue(ip, out ServerRegion? cached))
                 return cached;

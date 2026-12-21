@@ -160,6 +160,34 @@ public static class KitWheel
         return pool[Math.Clamp(index, 0, pool.Count - 1)];
     }
 
+    /// <summary>Picks two different kits to be played together, or one.</summary>
+    /// <remarks>
+    /// With an odd number on the wheel there is one kit left over at the end. It
+    /// is paired with one already played, rather than the run finishing on half
+    /// a fusion.
+    /// </remarks>
+    /// <returns>Empty when the run is finished.</returns>
+    public static List<string> RollTogether(
+        IReadOnlyCollection<string> kits, IReadOnlyCollection<string> used,
+        bool fusion, Func<int, int> pick)
+    {
+        var rolled = new List<string>();
+
+        if (Roll(kits, used, pick) is not { } first) return rolled;
+        rolled.Add(first);
+
+        // The first kit counts as used for the second pick, so a fusion is never
+        // one kit twice. When that leaves nothing, the fallback picks from the
+        // kits already played instead of returning a half fusion.
+        if (fusion
+            && (Roll(kits, used.Append(first), pick) ?? Roll(kits, rolled, pick)) is { } second)
+        {
+            rolled.Add(second);
+        }
+
+        return rolled;
+    }
+
     /// <summary>How far through the run, as a fraction of the whole list.</summary>
     public static double Progress(int total, int done) =>
         total <= 0 ? 0.0 : Math.Clamp((double)done / total, 0.0, 1.0);
