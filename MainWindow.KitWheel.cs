@@ -85,7 +85,6 @@ public partial class MainWindow
     private DispatcherTimer? _kitRollTicker;
 
     /// <summary>Which of the two reel layers is currently in front.</summary>
-    private bool _kitReelOnA = true;
 
     /// <summary>
     /// The kits that came with the app, which cannot be deleted.

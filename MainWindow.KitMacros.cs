@@ -449,7 +449,7 @@ public partial class MainWindow
                 (code, down) => { if (down) _keys.KeyDown(code); else _keys.KeyUp(code); },
                 IsTypingInGame,
                 new SizeFinder(_settings.KitPromptSize, () => _view.Scale, AutoKitWatcher.SizeStep),
-                code => MacHotkeyWatcher.IsDown(code) && RobloxInFront());
+                code => KeyHeld(code) && RobloxInFront());
         }
 
         _autoKit.Watch(kit.Name, picture, KeyCodeFor(kit),
@@ -469,7 +469,7 @@ public partial class MainWindow
         AutoKitWatcher watcher = _autoKit!;
 
         _cannon = new CannonBreaker(
-            () => MacHotkeyWatcher.IsDown(KeyCodeFor(kit)) && RobloxInFront(),
+            () => KeyHeld(KeyCodeFor(kit)) && RobloxInFront(),
             () => watcher.SeenAt(CannonKit),
             down =>
             {
@@ -529,10 +529,10 @@ public partial class MainWindow
 
     private void StartChatWatch() =>
         _chat ??= new ChatWatch(
-            () => MacHotkeyWatcher.IsDown(KeyCodes.Slash) && RobloxInFront(),
-            () => MacHotkeyWatcher.IsDown(KeyCodes.Return)
-                  || MacHotkeyWatcher.IsDown(KeyCodes.Escape)
-                  || MacHotkeyWatcher.IsDown(KeyCodes.LeftMouse));
+            () => KeyHeld(KeyCodes.Slash) && RobloxInFront(),
+            () => KeyHeld(KeyCodes.Return)
+                  || KeyHeld(KeyCodes.Escape)
+                  || KeyHeld(KeyCodes.LeftMouse));
 
     private void StopChatWatch()
     {
@@ -541,6 +541,19 @@ public partial class MainWindow
         _chat?.Dispose();
         _chat = null;
     }
+
+    /// <summary>
+    /// Whether a key or button is held, on a platform that can answer.
+    /// </summary>
+    /// <remarks>
+    /// The reader behind this is a macOS call, and reaching it anywhere else
+    /// throws rather than returning false — which would take the app down the
+    /// moment somebody switched a kit on while running the build on Windows,
+    /// as it is during development. Nothing is held on a platform that cannot
+    /// be asked, which stops every kit without crashing any of them.
+    /// </remarks>
+    private static bool KeyHeld(int code) =>
+        OperatingSystem.IsMacOS() && MacHotkeyWatcher.IsDown(code);
 
     private static bool RobloxInFront() => GameWindow.IsFront(MacCapture.Windows());
 
