@@ -266,6 +266,7 @@
                     <RadioButton Classes="nav" GroupName="Nav" Content="Crosshair" Name="NavCrosshair"/>
                     <RadioButton Classes="nav" GroupName="Nav" Content="Performance" Name="NavPerformance"/>
                     <RadioButton Classes="nav" GroupName="Nav" Content="Aim Trainer" Name="NavAim"/>
+                    <RadioButton Classes="nav" GroupName="Nav" Content="Kit Macros" Name="NavKitMacros"/>
                     <RadioButton Classes="nav" GroupName="Nav" Content="Server" Name="NavServer"/>
                     <RadioButton Classes="nav" GroupName="Nav" Content="Scoreboard" Name="NavScore"/>
                     <RadioButton Classes="nav" GroupName="Nav" Content="History" Name="NavHistory"/>
@@ -1339,6 +1340,62 @@
                         </Border>
 
                         <StackPanel Name="ScoreList"/>
+
+                    </StackPanel>
+
+                    <!-- Macro: the kit macros. Cards are built in
+                         MainWindow.KitMacros.cs rather than templated here. -->
+                    <StackPanel Name="PageKitMacros" IsVisible="False">
+
+                        <Border Classes="hero" BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+                            <StackPanel>
+                                <DockPanel LastChildFill="False">
+                                    <Button Name="KitStopAllButton" DockPanel.Dock="Right"
+                                            Content="Stop all" Height="34" MinWidth="96"
+                                            Padding="14,0" VerticalAlignment="Center" IsEnabled="False"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="You can get banned for using this"
+                                                   Classes="label"
+                                                   Foreground="{DynamicResource Accent}"/>
+                                        <TextBlock Classes="hint"
+                                                   Text="These press keys for you while you play, which is the kind of thing Roblox bans accounts for. Nothing here stays on between launches - closing Jinxy switches all of it off, and it only ever runs because you turned it on this time."/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <TextBlock Name="KitStatus" Classes="hint" Margin="0,12,0,0"
+                                           Text="Switch on the kit you are playing. Roblox has to be the window in front."/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Shown only while something is on and a permission is missing.
+                             The two fail differently, so it says which. -->
+                        <Border Name="KitPermissionNotice" Classes="card" IsVisible="False"
+                                BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="macOS is in the way" Classes="label"
+                                           Foreground="{DynamicResource Accent}"/>
+                                <TextBlock Name="KitPermissionText" Classes="hint"
+                                           TextWrapping="Wrap" HorizontalAlignment="Left" MaxWidth="620"/>
+                                <Button Name="KitPermissionButton" Classes="accent"
+                                        Content="Allow screen recording" Height="34"
+                                        Padding="14,0" Margin="0,12,0,0"
+                                        HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Name="KitMacroList"/>
+
+                        <Border Classes="card">
+                            <StackPanel>
+                                <TextBlock Text="What these do, and do not do" Classes="label"/>
+                                <TextBlock Classes="hint" TextWrapping="Wrap"
+                                           HorizontalAlignment="Left" MaxWidth="620"
+                                           Text="Each one watches the screen for its kit's prompt and presses that kit's key when it appears. That is all they do - walking to the spot, aiming and choosing when to fight are still yours. Nothing is pressed while chat is open, and nothing is pressed unless Roblox is the window in front."/>
+                                <TextBlock Classes="hint" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           HorizontalAlignment="Left" MaxWidth="620"
+                                           Text="A card says Learning the screen until it has recognised something once. Every Retina Mac draws the game bigger than the pictures Jinxy came with, so it tries sizes until one matches and then remembers it."/>
+                            </StackPanel>
+                        </Border>
 
                     </StackPanel>
 

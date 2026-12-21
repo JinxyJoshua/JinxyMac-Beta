@@ -193,6 +193,34 @@ public sealed class AppSettings
     /// <summary>Roll two kits to play together rather than one.</summary>
     public bool KitFusion { get; set; }
 
+    /// <summary>
+    /// How big this screen draws kit prompts, next to what the system reports.
+    /// </summary>
+    /// <remarks>
+    /// Kept even though which kits were switched on deliberately is not: this is
+    /// a fact about the Mac rather than a choice, and relearning it costs a few
+    /// seconds of missed prompts at the start of every session. 0 until
+    /// something has been recognised once.
+    /// </remarks>
+    public double KitPromptSize { get; set; }
+
+    /// <summary>The same for ability buttons, which are drawn at their own size.</summary>
+    public double KitButtonSize { get; set; }
+
+    /// <summary>How long after Davey's launch to click, in milliseconds.</summary>
+    /// <remarks>
+    /// Much under 30 risks breaking the cannon before the launch has happened.
+    /// </remarks>
+    public int CannonAfterMs { get; set; } = CannonBreaker.NormalAfterMs;
+
+    /// <summary>How many clicks to send to break it.</summary>
+    public int CannonClicks { get; set; } = CannonBreaker.NormalClicks;
+
+    /// <summary>Whether Void Knight may spend iron, and emeralds.</summary>
+    public bool VoidSpendsIron { get; set; } = true;
+
+    public bool VoidSpendsEmeralds { get; set; } = true;
+
     /// <summary>Flag names written here by importing somebody's preset.</summary>
     /// <remarks>
     /// Recorded because they are in no fixed list in the app, so Restore would

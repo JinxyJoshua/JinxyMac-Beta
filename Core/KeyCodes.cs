@@ -13,6 +13,36 @@ namespace JinxyMac.Core;
 /// </remarks>
 public static class KeyCodes
 {
+    /// <summary>
+    /// The keys the kit macros watch for that are not letters or digits.
+    /// </summary>
+    /// <remarks>
+    /// Chat is opened with a slash and left with Return, Escape or a click, and
+    /// nothing presses while it is open. These are macOS key codes, which is
+    /// where the kit macros run; the Windows numbers are given too so the same
+    /// code can be exercised on this side.
+    /// </remarks>
+    public static int Slash => OperatingSystem.IsMacOS() ? 44 : 0xBF;
+
+    public static int Return => OperatingSystem.IsMacOS() ? 36 : 0x0D;
+
+    public static int Escape => OperatingSystem.IsMacOS() ? 53 : 0x1B;
+
+    /// <summary>
+    /// Where mouse buttons start, above every key code.
+    /// </summary>
+    /// <remarks>
+    /// Buttons live above the key codes rather than among them, so one int can
+    /// carry either. Defined here rather than in the hotkey watcher that uses it
+    /// most, because the kit macros need the same number and Core cannot depend
+    /// on the engine — the watcher names through to this one, so there is a
+    /// single definition instead of two that are meant to match.
+    /// </remarks>
+    public const int MouseBase = 1000;
+
+    /// <summary>The left mouse button, which also closes chat.</summary>
+    public const int LeftMouse = MouseBase;
+
     /// <summary>The running platform's key code for a typed letter or digit, or null.</summary>
     public static int? For(char letterOrDigit)
     {

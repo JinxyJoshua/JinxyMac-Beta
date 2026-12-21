@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 
 namespace JinxyMac.Core.Tests;
@@ -85,5 +87,58 @@ public class KeyCodesTests
     public void ForRefusesWhatItDoesNotCover()
     {
         Assert.Null(KeyCodes.For('!'));
+    }
+
+    // ---- the keys chat is opened and left with ----
+
+    /// <summary>
+    /// Mouse buttons sit above every key code, so one int can carry either
+    /// without the two ever meaning the same thing.
+    /// </summary>
+    [Fact]
+    public void MouseButtonsAreNumberedAboveEveryKey()
+    {
+        for (char c = 'A'; c <= 'Z'; c++)
+            Assert.True(KeyCodes.For(c) < KeyCodes.MouseBase);
+
+        Assert.True(KeyCodes.Slash < KeyCodes.MouseBase);
+        Assert.True(KeyCodes.Return < KeyCodes.MouseBase);
+        Assert.True(KeyCodes.Escape < KeyCodes.MouseBase);
+        Assert.Equal(KeyCodes.MouseBase, KeyCodes.LeftMouse);
+    }
+
+    /// <summary>
+    /// Four different keys. The chat guard watches all of them, and two that
+    /// were accidentally the same number would mean it never noticed chat
+    /// closing — so every kit would stay paused for the rest of the session.
+    /// </summary>
+    [Fact]
+    public void TheChatKeysAreAllDifferent()
+    {
+        int[] keys = { KeyCodes.Slash, KeyCodes.Return, KeyCodes.Escape, KeyCodes.LeftMouse };
+
+        Assert.Equal(keys.Length, keys.Distinct().Count());
+    }
+
+    /// <summary>
+    /// And none of them collides with a letter or digit, which the kits press.
+    /// A kit whose key read as Escape would stop the chat guard every time it
+    /// fired.
+    /// </summary>
+    [Fact]
+    public void TheChatKeysAreNotAlsoLettersOrDigits()
+    {
+        var typed = new HashSet<int>();
+
+        for (char c = 'A'; c <= 'Z'; c++)
+            if (KeyCodes.For(c) is { } code) typed.Add(code);
+
+        for (char c = '0'; c <= '9'; c++)
+            if (KeyCodes.For(c) is { } code) typed.Add(code);
+
+        Assert.DoesNotContain(KeyCodes.Slash, typed);
+        Assert.DoesNotContain(KeyCodes.Return, typed);
+        Assert.DoesNotContain(KeyCodes.Escape, typed);
+        Assert.DoesNotContain(KeyCodes.LeftMouse, typed);
     }
 }

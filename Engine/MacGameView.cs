@@ -73,6 +73,46 @@ public sealed class MacGameView
     }
 
     /// <summary>
+    /// Only where the ability buttons go, in colour.
+    /// </summary>
+    /// <remarks>
+    /// The button kits read their button's colour and the key printed on it, so
+    /// unlike the prompts this cannot be the brightness picture. The region grows
+    /// with the size, because the buttons are measured from the bottom and middle
+    /// of the game: drawn bigger they are also further up and further out, and at
+    /// 150% they had already left a region that did not grow with them.
+    /// </remarks>
+    /// <param name="size">How many times bigger than usual the game draws them.</param>
+    public (byte[] Pixels, int Width, int Height)? Abilities(double size)
+    {
+        if (MacCapture.Take() is not { } shot)
+        {
+            SeesGame = false;
+            return null;
+        }
+
+        SeesGame = true;
+        PointsWide = shot.PointsWide;
+        Scale = GameWindow.BackingScale(shot.Width, shot.PointsWide);
+        GameHeight = shot.Height;
+
+        (int left, int top, int width, int height) =
+            GamePicture.AbilityPlace(shot.Width, shot.Height, size);
+
+        if (width <= 0 || height <= 0) return null;
+
+        var part = new byte[width * height * 4];
+
+        for (int y = 0; y < height; y++)
+            Array.Copy(shot.Pixels, ((top + y) * shot.Width + left) * 4, part, y * width * 4, width * 4);
+
+        return (part, width, height);
+    }
+
+    /// <summary>How tall the game was in the last picture, for the size search.</summary>
+    public int GameHeight { get; private set; }
+
+    /// <summary>
     /// The middle of a captured picture.
     /// </summary>
     /// <remarks>

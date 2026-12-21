@@ -172,6 +172,7 @@ public partial class MainWindow : Window
         WireScoreboard();
         WireNavCustomize();
         WireFlagImport();
+        WireKitMacros();
         WireMacros();
         WireSwitcher();
         WireMacroBadge();
@@ -269,6 +270,7 @@ public partial class MainWindow : Window
         Wire(NavCrosshair, PageCrosshair, "Crosshair", "A crosshair in place of Roblox's cursor");
         Wire(NavPerformance, PagePerformance, "Performance", "Roblox's own settings, for more frames");
         Wire(NavAim, PageAim, "Aim Trainer", "Practice the part the clicker cannot do for you");
+        Wire(NavKitMacros, PageKitMacros, "Kit Macros", "Presses your kit's key when its prompt shows - you can get banned for this");
         Wire(NavServer, PageServer, "Server", "Which game server you are on, and where it is");
         Wire(NavScore, PageScore, "Scoreboard", "Live scores while you play");
         Wire(NavHistory, PageHistory, "History", "Time spent clicking, and how much of it landed");
@@ -294,6 +296,7 @@ public partial class MainWindow : Window
         PageCrosshair.IsVisible = ReferenceEquals(page, PageCrosshair);
         PagePerformance.IsVisible = ReferenceEquals(page, PagePerformance);
         PageAim.IsVisible = ReferenceEquals(page, PageAim);
+        PageKitMacros.IsVisible = ReferenceEquals(page, PageKitMacros);
         PageServer.IsVisible = ReferenceEquals(page, PageServer);
         PageScore.IsVisible = ReferenceEquals(page, PageScore);
         PageMacros.IsVisible = ReferenceEquals(page, PageMacros);

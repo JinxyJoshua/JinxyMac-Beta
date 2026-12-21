@@ -60,7 +60,12 @@ public sealed class MacHotkeyWatcher : IHotkeyWatcher
     /// putting the buttons at a thousand keeps them in the same int without a
     /// second field to keep in step.
     /// </remarks>
-    public const int MouseBase = 1000;
+    /// <remarks>
+    /// Defined in <see cref="JinxyMac.Core.KeyCodes"/> rather than here, and
+    /// named through to it: the kit macros need the same number from Core, and
+    /// two constants meant to be equal eventually are not.
+    /// </remarks>
+    public const int MouseBase = JinxyMac.Core.KeyCodes.MouseBase;
 
     /// <summary>
     /// How many mouse codes exist above MouseBase. Matches the `down` array
@@ -80,6 +85,17 @@ public sealed class MacHotkeyWatcher : IHotkeyWatcher
         code is >= 0 and < 128 || IsMouse(code);
 
     private static bool IsMouse(int code) => code is >= MouseBase and < MouseBase + MouseCodeCount;
+
+    /// <summary>
+    /// Whether a key or button is down right now, for anybody who needs to ask.
+    /// </summary>
+    /// <remarks>
+    /// The kit macros ask this: Davey's cannon only fires while the player is
+    /// holding his launch key, and a kit may only press when its own key is not
+    /// already down. Exposed here rather than reimplemented there, so there is
+    /// one answer to "is this held" rather than two that can disagree.
+    /// </remarks>
+    public static bool IsDown(int code) => Held(code);
 
     /// <summary>Whether a key or button is down right now, whichever it is.</summary>
     private static bool Held(int code) =>

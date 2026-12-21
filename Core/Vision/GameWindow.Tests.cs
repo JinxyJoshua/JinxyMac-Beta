@@ -98,6 +98,61 @@ public class GameWindowTests
         Assert.Equal(isGame, GameWindow.IsRoblox(owner));
     }
 
+    // ---- is it in front ----
+
+    /// <summary>macOS lists windows front to back, so the first one is what you see.</summary>
+    [Fact]
+    public void TheGameIsInFrontWhenItIsListedFirst()
+    {
+        Assert.True(GameWindow.IsFront(new[]
+        {
+            Window("Roblox", 1920, 1080),
+            Window("Safari", 1200, 900)
+        }));
+    }
+
+    [Fact]
+    public void SomethingElseInFrontMeansTheGameIsNot()
+    {
+        Assert.False(GameWindow.IsFront(new[]
+        {
+            Window("Safari", 1200, 900),
+            Window("Roblox", 1920, 1080)
+        }));
+    }
+
+    /// <summary>
+    /// Jinxy's own menu bar item sits above layer 0, and so do menus. Counting
+    /// those would stop every kit the moment anybody glanced at one.
+    /// </summary>
+    [Fact]
+    public void AMenuOrOverlayInFrontIsLookedPast()
+    {
+        Assert.True(GameWindow.IsFront(new[]
+        {
+            Window("Jinxy", 400, 300, layer: 25),
+            Window("Window Server", 1920, 40, layer: 24),
+            Window("Roblox", 1920, 1080, layer: 0)
+        }));
+    }
+
+    /// <summary>A tooltip-sized window is not what anybody is looking at either.</summary>
+    [Fact]
+    public void ASliverInFrontIsLookedPast()
+    {
+        Assert.True(GameWindow.IsFront(new[]
+        {
+            Window("Finder", 60, 20),
+            Window("Roblox", 1920, 1080)
+        }));
+    }
+
+    [Fact]
+    public void WithNothingOnScreenNothingIsInFront()
+    {
+        Assert.False(GameWindow.IsFront(Array.Empty<WindowRecord>()));
+    }
+
     // ---- which part of it ----
 
     /// <summary>
